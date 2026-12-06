@@ -2137,7 +2137,7 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 function getUserDocRef(uid) {
-  return doc(db, "users", uid, "bookkeeping", "ue_main_state");
+  return doc(db, "users", "ummashoedustore_shared", "bookkeeping", "ue_main_state");
 }
 
 window.loginWithGmail = async function () {
