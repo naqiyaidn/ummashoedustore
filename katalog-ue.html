@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ummasho Edustore — Katalog Produk Edukasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            cute: ['"Quicksand"', 'sans-serif'],
+          },
+          colors: {
+            lilac: {
+              50: '#FEFDFC',
+              100: '#FDFBF9',
+              200: '#FBF6F2',
+              300: '#F7ECE4',
+              400: '#F2E1D4',
+              500: '#E3C9B5',
+              600: '#D0AE94',
+              700: '#BA977C',
+              800: '#A07F66',
+              900: '#5B5047',
+            },
+            blush: {
+              50: '#FEFBFA',
+              100: '#F9F3F1',
+              200: '#F1E6E2',
+              400: '#D7B8AF',
+            },
+            mint: {
+              100: '#F1F6ED',
+              200: '#E1EBD8',
+              700: '#546D3E',
+            },
+            pink: { 50:'#FBF3EE', 100:'#F4E2D6', 200:'#EBC9B4', 300:'#DDA98B', 400:'#CC8763', 500:'#B96B47', 600:'#A0573A', 700:'#86472F', 800:'#6D3A27', 900:'#552D1F' },
+            emerald: { 50:'#F3F7F0', 100:'#E0EBD8', 200:'#C3D8B3', 300:'#9FC085', 400:'#78A15A', 500:'#5A8540', 600:'#476B32', 700:'#39552A', 800:'#2F4524', 900:'#273A1F' }
+          },
+          boxShadow: {
+            'cute': '0 10px 26px -10px rgba(208, 174, 148, 0.16)',
+            'card': '0 4px 16px -6px rgba(91, 80, 71, 0.07)',
+            'float': '0 12px 30px -8px rgba(160, 127, 102, 0.25)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FDFBF9;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(251, 246, 242, 0.95) 0px, transparent 52%),
+        radial-gradient(at 100% 12%, rgba(249, 243, 241, 0.72) 0px, transparent 48%),
+        radial-gradient(at 50% 100%, rgba(241, 246, 237, 0.55) 0px, transparent 52%);
+      color: #5B5047;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-lilac-300 selection:text-lilac-900 min-h-screen flex flex-col pb-24">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-xs w-full px-3 sm:px-0"></div>
+
+  <!-- Top Announcement / Mode Bar -->
+  <div class="relative z-40 bg-gradient-to-r from-lilac-200 via-blush-100 to-lilac-200 border-b border-lilac-300/75 text-[11px] sm:text-xs py-2 px-3 sm:px-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 text-lilac-900 font-semibold">
+        <span class="text-sm">🌷</span>
+        <span id="mode-banner-text">Katalog Resmi <strong id="top-brand-name">Ummasho Edustore</strong> ✨</span>
+      </div>
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="btn-open-reseller-gate" type="button" onclick="openResellerModal()" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-lilac-50 text-lilac-900 font-bold text-[11px] sm:text-xs border border-lilac-300 shadow-xs transition active:scale-95">
+          <span>🔑</span>
+          <span>Akses Reseller</span>
+        </button>
+        <button id="btn-exit-reseller" type="button" onclick="switchToCustomerMode()" class="hidden cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lilac-800 text-white hover:bg-lilac-900 font-bold text-[11px] sm:text-xs shadow-xs transition active:scale-95">
+          <span>Keluar Mode Reseller</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Sticky Header -->
+  <header class="sticky top-0 z-30 bg-lilac-50/90 backdrop-blur-md border-b border-lilac-300/70">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-2.5">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-lilac-400 via-lilac-600 to-blush-400 flex items-center justify-center text-white shadow-cute shrink-0 animate-float-slow">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 id="header-brand-title" class="font-cute text-lg sm:text-2xl font-bold tracking-tight text-lilac-900 truncate">Ummasho Edustore</h1>
+              <span id="active-tier-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blush-100 text-pink-800 border border-blush-200">
+                Customer
+              </span>
+            </div>
+            <p id="brand-subtitle" class="text-[11px] sm:text-xs text-[#90847A] truncate">Produk Edukasi Pilihan</p>
+          </div>
+        </div>
+
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden md:flex flex-1 max-w-md mx-4">
+          <div class="relative w-full">
+            <input
+              type="text"
+              id="search-input-desktop"
+              oninput="handleSearch(this.value)"
+              placeholder="Cari produk..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-lilac-300/80 text-sm text-lilac-900 placeholder-[#AFA197] focus:outline-none focus:ring-2 focus:ring-lilac-500 transition"
+            />
+            <svg class="w-4 h-4 text-lilac-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          
+
+          <button
+            type="button"
+            onclick="toggleCartDrawer(true)"
+            class="relative inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-2xl bg-gradient-to-r from-lilac-600 to-lilac-800 hover:from-lilac-700 hover:to-lilac-900 text-white font-bold text-xs sm:text-sm shadow-cute transition active:scale-95"
+          >
+            <span>🛍️</span>
+            <span class="hidden sm:inline">Keranjang</span>
+            <span id="cart-badge-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-lilac-800 text-xs font-extrabold">
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar (Mobile) -->
+      <div class="mt-2.5 md:hidden">
+        <div class="relative w-full">
+          <input
+            type="text"
+            id="search-input-mobile"
+            oninput="handleSearch(this.value)"
+            placeholder="Cari produk..."
+            class="w-full pl-9 pr-4 py-2 rounded-2xl bg-white border border-lilac-300/80 text-xs text-lilac-900 placeholder-[#AFA197] focus:outline-none focus:ring-2 focus:ring-lilac-500 transition"
+          />
+          <svg class="w-4 h-4 text-lilac-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cute Hero Banner -->
+  <section class="max-w-6xl mx-auto w-full px-3 sm:px-6 pt-4 pb-2">
+    <div class="rounded-3xl bg-gradient-to-br from-white via-lilac-100 to-blush-50 border border-lilac-300/75 p-4 sm:p-6 shadow-card relative overflow-hidden">
+      <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-lilac-300/35 blur-xl pointer-events-none"></div>
+      <div class="absolute -left-6 -bottom-8 w-28 h-28 rounded-full bg-blush-200/45 blur-xl pointer-events-none"></div>
+
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="max-w-xl">
+          <span id="hero-eyebrow" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-lilac-900 text-[11px] font-bold border border-lilac-300/80 mb-2">
+            🌷 Koleksi Pre-Order & Ready Stock
+          </span>
+          <h2 id="hero-title" class="font-cute text-lg sm:text-2xl font-bold text-lilac-900 leading-snug">
+            Temukan Produk Edukasi Favoritmu 🤎
+          </h2>
+          <p id="hero-note-display" class="mt-1 text-xs sm:text-sm text-[#90847A] leading-relaxed">
+            Pilih produk edukasi favoritmu, lalu kirim format order otomatis ke WhatsApp Ummasho Edustore!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/95 border border-lilac-300/80 text-center min-w-[88px]">
+            <div class="text-[10px] font-semibold text-[#90847A]">Katalog</div>
+            <div id="stat-total-items" class="text-sm font-extrabold text-lilac-900">0 Item</div>
+          </div>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/95 border border-lilac-300/80 text-center min-w-[96px]">
+            <div class="text-[10px] font-semibold text-[#90847A]">Bisa Diorder</div>
+            <div id="stat-available-items" class="text-sm font-extrabold text-mint-700">0 Tersedia</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Status & Category Filter Bar -->
+  <section class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-3">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <!-- Status Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="status-filter-pills">
+        <button type="button" onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition bg-lilac-700 text-white shadow-xs">
+          Semua
+        </button>
+        <button type="button" onclick="setStatusFilter('OPEN_PO')" data-status="OPEN_PO" class="status-pill px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-white hover:bg-lilac-100 text-lilac-900 border border-lilac-200">
+          🌸 Open PO
+        </button>
+        <button type="button" onclick="setStatusFilter('READY')" data-status="READY" class="status-pill px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-white hover:bg-lilac-100 text-lilac-900 border border-lilac-200">
+          ✅ Ready Stock
+        </button>
+        <button type="button" onclick="setStatusFilter('CLOSE_PO')" data-status="CLOSE_PO" class="status-pill px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-white hover:bg-lilac-100 text-lilac-900 border border-lilac-200">
+          🔒 Closed
+        </button>
+      </div>
+
+      <!-- Category Dropdown -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <select
+          id="category-select"
+          onchange="setCategoryFilter(this.value)"
+          class="px-3.5 py-1.5 rounded-full bg-white border border-lilac-200 text-xs font-bold text-lilac-800 focus:outline-none focus:ring-2 focus:ring-lilac-400"
+        >
+          <option value="ALL">Semua Kategori</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Catalog Grid: 2 Products Per Row on Mobile -->
+  <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 pt-1 pb-10 flex-1">
+    <div id="catalog-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      <!-- Product cards injected dynamically -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-14 px-4 rounded-3xl bg-white/90 border border-lilac-200 mt-2">
+      <div class="text-4xl mb-2">🪻</div>
+      <h3 class="font-cute text-base font-bold text-lilac-900">Produk tidak ditemukan</h3>
+      <p class="text-xs text-lilac-700/80 mt-1 max-w-sm mx-auto">Coba ganti kata kunci atau reset filter untuk melihat koleksi Ummasho Edustore lainnya ya.</p>
+      <button type="button" onclick="resetAllFilters()" class="mt-4 px-4 py-2 rounded-full bg-lilac-200 text-lilac-900 font-bold text-xs hover:bg-lilac-300 transition">
+        Reset Filter
+      </button>
+    </div>
+  </main>
+
+  <!-- Floating Bottom Cart Bar -->
+  <div id="floating-cart-bar" class="fixed bottom-4 left-0 right-0 z-30 px-3 sm:px-6 pointer-events-none transition-all duration-300 translate-y-24 opacity-0">
+    <div class="max-w-xl mx-auto pointer-events-auto">
+      <button
+        type="button"
+        onclick="toggleCartDrawer(true)"
+        class="w-full py-3 px-4 sm:px-5 rounded-3xl bg-gradient-to-r from-lilac-700 via-lilac-600 to-blush-400 text-white shadow-float flex items-center justify-between gap-3 border border-white/30 active:scale-[0.99] transition"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-2xl bg-white/20 flex items-center justify-center text-base">🛍️</span>
+          <div class="text-left">
+            <div id="floating-cart-count" class="text-xs font-extrabold">0 Item Dipilih</div>
+            <div class="text-[10px] text-white/90">Tap untuk cek & kirim ke WhatsApp</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="floating-cart-total" class="text-sm sm:text-base font-extrabold">Rp0</span>
+          <span class="px-2.5 py-1 rounded-full bg-white text-lilac-800 text-[11px] font-extrabold">Order →</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== RESELLER ACCESS PIN MODAL ==================== -->
+  <div id="reseller-modal" onclick="if(event.target === this) closeResellerModal()" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-lilac-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-2 border-lilac-200 shadow-2xl relative">
+      <button type="button" onclick="closeResellerModal()" class="cursor-pointer absolute top-4 right-4 w-8 h-8 rounded-full bg-lilac-100 text-lilac-700 flex items-center justify-center hover:bg-lilac-200">
+        ✕
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-lilac-200 text-lilac-800 flex items-center justify-center text-2xl mb-3">
+        🔑
+      </div>
+
+      <h3 class="font-cute text-xl font-bold text-lilac-900">Portal Mitra Reseller</h3>
+      <p class="text-xs text-lilac-700/80 mt-1 leading-relaxed">
+        Masukkan <strong>PIN Reseller</strong> dari admin untuk membuka harga khusus reseller & info diskon.
+      </p>
+
+      <form id="reseller-pin-form" onsubmit="submitResellerPin(event)" class="mt-4 space-y-3">
+        <div>
+          <label for="reseller-pin-input" class="block text-xs font-bold text-lilac-900 mb-1">PIN Reseller</label>
+          <input
+            type="text"
+            id="reseller-pin-input"
+            autocomplete="off"
+            autocapitalize="characters"
+            placeholder="Ketik PIN Reseller..."
+            class="w-full px-4 py-3 rounded-2xl bg-lilac-50 border border-lilac-300 text-sm font-bold tracking-widest text-center uppercase focus:outline-none focus:ring-2 focus:ring-lilac-500"
+            required
+          />
+          <p id="reseller-pin-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5 text-center">
+            PIN Reseller salah. Coba lagi ya kak!
+          </p>
+        </div>
+
+        <button type="button" onclick="submitResellerPin()" class="cursor-pointer w-full py-3 rounded-2xl bg-gradient-to-r from-lilac-600 to-lilac-800 hover:from-lilac-700 hover:to-lilac-900 text-white font-bold text-sm shadow-cute transition active:scale-[0.98]">
+          Masuk Katalog Reseller ✨
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CART & WHATSAPP ORDER DRAWER ==================== -->
+  <div id="cart-drawer-backdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 z-50 hidden bg-lilac-900/40 backdrop-blur-xs transition-opacity"></div>
+  <aside id="cart-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-lilac-50 shadow-2xl border-l border-lilac-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="p-4 sm:p-5 bg-white border-b border-lilac-200 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <h3 class="font-cute text-lg font-bold text-lilac-900">Keranjang Pesanan</h3>
+          <span id="cart-tier-tag" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blush-100 text-pink-700">Customer</span>
+        </div>
+        <p class="text-[11px] text-lilac-700/80 mt-0.5">Cek pesanan lalu kirim otomatis ke WhatsApp</p>
+      </div>
+      <button type="button" onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full bg-lilac-100 text-lilac-800 flex items-center justify-center hover:bg-lilac-200">
+        ✕
+      </button>
+    </div>
+
+    <!-- Drawer Content -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div id="cart-items-container" class="space-y-2.5">
+        <!-- Items rendered here -->
+      </div>
+
+      <!-- Buyer Form -->
+      <div id="checkout-form-section" class="hidden space-y-3 pt-3 border-t border-lilac-200">
+        <h4 class="text-xs font-extrabold uppercase tracking-wider text-lilac-800">Data Pemesan</h4>
+        <div>
+          <label class="block text-xs font-bold text-lilac-900 mb-1">Nama Pemesan / Toko *</label>
+          <input type="text" id="buyer-name" oninput="updateWaPreview()" placeholder="Contoh: Bunda Rina / Toko Ceria" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-lilac-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-lilac-900 mb-1">Alamat / Kecamatan Pengiriman</label>
+          <textarea id="buyer-address" oninput="updateWaPreview()" rows="2" placeholder="Contoh: Mustikajaya, Bekasi" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-lilac-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac-400"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-lilac-900 mb-1">Catatan (Opsional)</label>
+          <input type="text" id="buyer-notes" oninput="updateWaPreview()" placeholder="Misal: Gabung ongkir PO sebelumnya" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-lilac-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-lilac-400" />
+        </div>
+
+        <!-- Preview Format Chat -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-lilac-700">Preview Format WhatsApp:</span>
+            <button type="button" onclick="copyWaMessage()" class="text-[11px] font-extrabold text-lilac-700 underline">Salin Teks</button>
+          </div>
+          <pre id="wa-message-preview" class="p-3 rounded-2xl bg-white border border-lilac-200 text-[11px] text-lilac-900 whitespace-pre-wrap font-mono max-h-36 overflow-y-auto"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer -->
+    <div id="cart-footer" class="hidden p-4 sm:p-5 bg-white border-t border-lilac-200 space-y-2.5">
+      <div class="flex items-center justify-between text-xs text-lilac-700">
+        <span>Estimasi Berat Total</span>
+        <span id="cart-total-weight" class="font-bold text-lilac-900">0 gr</span>
+      </div>
+      <div id="cart-discount-row" class="hidden flex items-center justify-between text-xs text-emerald-700">
+        <span id="cart-discount-label" class="font-bold">Total Diskon Reseller</span>
+        <span id="cart-total-discount" class="font-extrabold">Rp0</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-bold text-lilac-900">Total Estimasi</span>
+        <span id="cart-total-price" class="text-lg font-extrabold text-lilac-800">Rp0</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="copyWaMessage()" class="py-3 px-3 rounded-2xl bg-lilac-200 hover:bg-lilac-300 text-lilac-900 font-bold text-xs transition active:scale-95">
+          📋 Salin Format
+        </button>
+        <button type="button" onclick="sendToWhatsApp()" class="py-3 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition active:scale-95">
+          💬 Kirim WhatsApp
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * =========================================================================
+     * NAQIYA ULTRA-SOFT PASTEL LILAC CATALOG (v5)
+     * Single-source DEFAULT_PRODUCTS, clean syntax, resilient storage
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      RESELLER_SESSION: 'ue_earth_pin_v6',
+      CART: 'ue_earth_cart_v6',
+      CATALOG: 'ue_catalog_cache_v6'
+    };
+
+    const DEFAULT_SETTINGS = {
+      brandName: 'Ummasho Edustore',
+      whatsappNumber: '',
+      heroNote: 'Pilih produk edukasi favoritmu, lalu kirim format order otomatis ke WhatsApp Ummasho Edustore!',
+      categories: []
+    };
+
+    // Safe Storage Wrapper (works in regular browsers and restricted WebViews)
+    const memoryStore = {};
+    function safeGetStorage(key) {
+      try {
+        const val = window.localStorage.getItem(key);
+        if (val !== null) return val;
+      } catch (e) {
+        // Fallback to memoryStore
+      }
+      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    }
+
+    function safeSetStorage(key, value) {
+      memoryStore[key] = value;
+      try {
+        window.localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function safeRemoveStorage(key) {
+      delete memoryStore[key];
+      try {
+        window.localStorage.removeItem(key);
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Generates compact inline SVG pastel artwork data-URIs synchronously
+    const pastelCoverCache = {};
+    function createPastelProductImage(emoji, bg1, bg2, subtitle) {
+      const cacheKey = `${emoji}|${bg1}|${bg2}|${subtitle}`;
+      if (pastelCoverCache[cacheKey]) return pastelCoverCache[cacheKey];
+
+      const safeEmoji = escapeHtml(emoji || '📚');
+      const safeSub = escapeHtml(subtitle || 'Koleksi Ummasho Edustore');
+      const c1 = bg1 || '#FBF6F2';
+      const c2 = bg2 || '#F9F3F1';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="70" cy="60" r="46" fill="#FFFFFF" fill-opacity="0.52"/><circle cx="336" cy="242" r="58" fill="#FFFFFF" fill-opacity="0.52"/><circle cx="328" cy="64" r="24" fill="#D0AE94" fill-opacity="0.14"/><rect x="138" y="54" width="124" height="124" rx="30" fill="#FFFFFF" fill-opacity="0.95"/><text x="200" y="132" font-size="62" text-anchor="middle">${safeEmoji}</text><rect x="92" y="198" width="216" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.92"/><text x="200" y="220" font-family="sans-serif" font-size="14" font-weight="700" fill="#5B5047" text-anchor="middle">${safeSub}</text></svg>`;
+      const dataUrl = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      pastelCoverCache[cacheKey] = dataUrl;
+      return dataUrl;
+    }
+
+    let state = {
+      currentMode: 'customer',
+      isResellerMode: false,
+      searchQuery: '',
+      statusFilter: 'ALL',
+      categoryFilter: 'ALL',
+      cart: [],
+      catalog: { store: {}, products: [] },
+      resellerData: null,
+      loaded: false
+    };
+
+    // ==================== INITIALIZATION (DATA DARI FIREBASE) ====================
+    let cloudPromise = null;
+    function waitForCloud() {
+      if (window.nqCloud) return Promise.resolve(window.nqCloud);
+      if (!cloudPromise) {
+        cloudPromise = new Promise(res => window.addEventListener('nq-cloud-ready', () => res(window.nqCloud), { once: true }));
+      }
+      return cloudPromise;
+    }
+    function withTimeout(promise, ms) {
+      return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+    }
+
+    function normalizeProduct(p) {
+      return {
+        ...p,
+        title: p.title || 'Produk',
+        category: p.category || 'Koleksi',
+        status: p.status || 'READY',
+        customerPrice: Number(p.customerPrice) || 0,
+        promoPrice: Number(p.promoPrice) || 0,
+        weight: Number(p.weight) || 0,
+        free: Number(p.free) || 0
+      };
+    }
+
+    function applyCatalogData(data) {
+      state.catalog = {
+        store: (data && data.store) || {},
+        products: ((data && data.products) || []).map(normalizeProduct)
+      };
+      const nm = (state.catalog.store && state.catalog.store.brandName) || 'Ummasho Edustore';
+      const subEl = document.getElementById('brand-subtitle');
+      if (subEl && state.catalog.store && state.catalog.store.tagline) subEl.textContent = state.catalog.store.tagline;
+      document.title = nm + ' — Katalog';
+    }
+
+    function initCatalogApp() {
+      loadCartFromStorage();
+      const cached = safeGetStorage(STORAGE_KEYS.CATALOG);
+      if (cached) {
+        try { applyCatalogData(JSON.parse(cached)); } catch (e) { /* abaikan cache rusak */ }
+      }
+      populateCategoryDropdown();
+      renderAll();
+
+      withTimeout(waitForCloud(), 12000).then(async cloud => {
+        try {
+          const data = await cloud.loadCatalog();
+          if (data) {
+            safeSetStorage(STORAGE_KEYS.CATALOG, JSON.stringify(data));
+            applyCatalogData(data);
+          }
+        } catch (err) {
+          console.warn('Katalog gagal dimuat:', err);
+          showToast('Katalog gagal dimuat, menampilkan data terakhir.', 'warning');
+        }
+        state.loaded = true;
+        const savedPin = safeGetStorage(STORAGE_KEYS.RESELLER_SESSION);
+        if (savedPin) await activateReseller(savedPin, true);
+        populateCategoryDropdown();
+        renderAll();
+        const urlMode = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase();
+        if (urlMode === 'reseller' && !state.isResellerMode) setTimeout(() => openResellerModal(), 150);
+      }).catch(() => {
+        showToast('Koneksi ke katalog bermasalah. Coba muat ulang halaman.', 'warning');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initCatalogApp);
+    } else {
+      initCatalogApp();
+    }
+
+    function getManagedCategories() {
+      const settings = getSettings();
+      const baseCats = Array.isArray(settings.categories) ? settings.categories : DEFAULT_SETTINGS.categories;
+      const productCats = getAllProductsRaw().map(p => p.category).filter(Boolean);
+      const merged = [...baseCats, ...productCats]
+        .map(c => String(c || '').trim())
+        .filter(Boolean);
+      return [...new Set(merged)];
+    }
+
+    function getSettings() {
+      return { ...DEFAULT_SETTINGS, ...(state.catalog.store || {}) };
+    }
+
+    function getAllProductsRaw() {
+      return state.catalog.products;
+    }
+
+    // Data jenjang reseller tidak pernah ada di browser sebelum PIN benar.
+    function getScopedProducts() {
+      return getAllProductsRaw().map(item => ({ ...item }));
+    }
+
+    // ==================== HARGA RESELLER BERJENJANG (PER PRODUK, SAMA DENGAN APLIKASI PEMBUKUAN) ====================
+    function resolveResellerTierForProduct(product, qty = 1) {
+      const q = Math.max(1, Number(qty) || 1);
+      const raw = (state.resellerData && state.resellerData.tiers && state.resellerData.tiers[product.id]) || [];
+      const base = Number(product.tierBase) || Number(product.customerPrice) || 0;
+      const cap = getEffectiveCustomerPrice(product) || base;
+      let defs = [...raw].sort((a, b) => (Number(a.minQty) || 1) - (Number(b.minQty) || 1));
+      if (!defs.length) defs = [{ minQty: 1, discType: 'NOMINAL', discValue: 0 }];
+
+      const tiers = defs.map((t, i) => {
+        const isPct = t.discType === 'PERCENT';
+        const val = Number(t.discValue) || 0;
+        const price = isPct ? Math.round(base * (1 - val / 100)) : base - val;
+        return {
+          level: i + 1,
+          name: 'Reseller ' + (i + 1),
+          minQty: Math.max(1, Number(t.minQty) || 1),
+          mode: isPct ? 'persen' : 'rupiah',
+          unitPrice: Math.max(0, Math.min(price, cap)),
+          pct: isPct ? val : null
+        };
+      });
+
+      let activeIndex = 0;
+      for (let i = 0; i < tiers.length; i++) {
+        if (q >= tiers[i].minQty) activeIndex = i;
+      }
+      const activeTier = tiers[activeIndex];
+      const nextTier = activeIndex + 1 < tiers.length ? tiers[activeIndex + 1] : null;
+      return {
+        tiers,
+        activeTier,
+        unitPrice: activeTier.unitPrice,
+        activePct: activeTier.pct,
+        nextTier,
+        nextTierPrice: nextTier ? nextTier.unitPrice : null,
+        qtyToNextTier: nextTier ? Math.max(0, nextTier.minQty - q) : 0
+      };
+    }
+
+    // ==================== GAMBAR PRODUK (DIMUAT BERTAHAP) ====================
+    async function getProductImage(p) {
+      const key = 'ueimg6_' + p.id;
+      try {
+        const c = JSON.parse(safeGetStorage(key) || 'null');
+        if (c && c.v === (p.imgV || 0) && c.d) return c.d;
+      } catch (e) {}
+      const cloud = await waitForCloud();
+      const d = await cloud.getImage(p.id);
+      if (d) safeSetStorage(key, JSON.stringify({ v: p.imgV || 0, d }));
+      return d;
+    }
+
+    const imgObserver = new IntersectionObserver(entries => {
+      entries.forEach(async en => {
+        if (!en.isIntersecting) return;
+        imgObserver.unobserve(en.target);
+        const p = state.catalog.products.find(x => x.id === en.target.dataset.pid);
+        if (!p) return;
+        try {
+          const d = await getProductImage(p);
+          if (d) { p.imageData = d; en.target.src = d; }
+        } catch (e) { /* tetap pakai gambar bawaan */ }
+      });
+    }, { rootMargin: '250px' });
+
+    function hydrateProductImages() {
+      document.querySelectorAll('img[data-pid]:not([data-observed])').forEach(img => {
+        img.setAttribute('data-observed', '1');
+        imgObserver.observe(img);
+      });
+    }
+
+
+
+
+    /**
+     * Strictly removes all reseller tier prices when in Customer mode so customers
+     * cannot inspect reseller pricing in DOM or state views.
+     */
+
+    // ==================== PRICING & TIERED RESELLER HELPERS (1-4 TIERS, RUPIAH / PERSEN) ====================
+
+
+
+
+    function hasValidCustomerPromo(product) {
+      const promo = Number(product.promoPrice) || 0;
+      const normal = Number(product.customerPrice) || 0;
+      return promo > 0 && promo < normal;
+    }
+
+    function getPromoBadgeLabel(product) {
+      if (product.promoLabel && product.promoLabel !== 'AUTO') {
+        return product.promoLabel;
+      }
+      return product.status === 'OPEN_PO' ? 'Harga PO' : 'Harga Promo';
+    }
+
+    function getEffectiveCustomerPrice(product) {
+      return hasValidCustomerPromo(product)
+        ? Number(product.promoPrice)
+        : Number(product.customerPrice) || 0;
+    }
+
+    function getActiveUnitPrice(product, qty = 1) {
+      if (state.isResellerMode) {
+        return resolveResellerTierForProduct(product, qty).unitPrice;
+      }
+      return getEffectiveCustomerPrice(product);
+    }
+
+    // ==================== MODE & PIN GATE ====================
+
+    async function activateReseller(rawPin, silent = false) {
+      const pin = String(rawPin || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{6,20}$/.test(pin)) {
+        if (silent) safeRemoveStorage(STORAGE_KEYS.RESELLER_SESSION);
+        return false;
+      }
+      try {
+        const cloud = await withTimeout(waitForCloud(), 12000);
+        const data = await cloud.getPin(pin);
+        if (!data) throw new Error('PIN tidak ditemukan');
+        state.resellerData = { label: data.label || 'Reseller', tiers: data.tiers || {} };
+        state.currentMode = 'reseller';
+        state.isResellerMode = true;
+        safeSetStorage(STORAGE_KEYS.RESELLER_SESSION, pin);
+        return true;
+      } catch (e) {
+        if (silent) safeRemoveStorage(STORAGE_KEYS.RESELLER_SESSION);
+        return false;
+      }
+    }
+
+    async function submitResellerPin(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const inputEl = document.getElementById('reseller-pin-input');
+      const errEl = document.getElementById('reseller-pin-error');
+      const inputVal = (inputEl ? inputEl.value : '').trim();
+      if (!inputVal) {
+        if (errEl) { errEl.textContent = 'Silakan masukkan PIN Reseller terlebih dahulu ya kak!'; errEl.classList.remove('hidden'); }
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      if (errEl) { errEl.textContent = 'Memeriksa PIN…'; errEl.classList.remove('hidden'); }
+      const ok = await activateReseller(inputVal);
+      if (ok) {
+        if (errEl) errEl.classList.add('hidden');
+        closeResellerModal();
+        renderAll();
+        showToast('Berhasil masuk Mode Reseller ' + getSettings().brandName + '! Harga khusus & diskon aktif 🤎', 'success');
+      } else {
+        if (errEl) { errEl.textContent = 'PIN Reseller tidak ditemukan. Cek kembali PIN dari admin ya kak!'; errEl.classList.remove('hidden'); }
+        if (inputEl) { inputEl.focus(); inputEl.select(); }
+      }
+    }
+
+    function openResellerModal() {
+      const modal = document.getElementById('reseller-modal');
+      const input = document.getElementById('reseller-pin-input');
+      const err = document.getElementById('reseller-pin-error');
+      if (!modal || !input) return;
+
+      if (err) err.classList.add('hidden');
+      input.value = '';
+      modal.style.display = 'flex';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function closeResellerModal() {
+      const modal = document.getElementById('reseller-modal');
+      if (!modal) return;
+      modal.style.display = 'none';
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+
+    function verifyResellerPin(e) {
+      submitResellerPin(e);
+    }
+
+    function switchToCustomerMode() {
+      state.currentMode = 'customer';
+      state.isResellerMode = false;
+      state.resellerData = null;
+      safeRemoveStorage(STORAGE_KEYS.RESELLER_SESSION);
+      if (window.location.search.includes('mode=reseller')) {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+      renderAll();
+      showToast('Kembali ke tampilan Katalog Customer.', 'info');
+    }
+
+    // ==================== FILTER & SEARCH ====================
+    function handleSearch(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      const dInput = document.getElementById('search-input-desktop');
+      const mInput = document.getElementById('search-input-mobile');
+      if (dInput && dInput.value !== val) dInput.value = val;
+      if (mInput && mInput.value !== val) mInput.value = val;
+      renderCatalogGrid();
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      renderFilterPills();
+      renderCatalogGrid();
+    }
+
+    function setCategoryFilter(cat) {
+      state.categoryFilter = cat;
+      renderCatalogGrid();
+    }
+
+    function resetAllFilters() {
+      state.searchQuery = '';
+      state.statusFilter = 'ALL';
+      state.categoryFilter = 'ALL';
+      const dInput = document.getElementById('search-input-desktop');
+      const mInput = document.getElementById('search-input-mobile');
+      if (dInput) dInput.value = '';
+      if (mInput) mInput.value = '';
+      document.getElementById('category-select').value = 'ALL';
+      renderFilterPills();
+      renderCatalogGrid();
+    }
+
+    function populateCategoryDropdown() {
+      const select = document.getElementById('category-select');
+      const currentVal = select.value;
+      const categories = getManagedCategories();
+      select.innerHTML = '<option value="ALL">Semua Kategori</option>' +
+        categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+      if (categories.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = 'ALL';
+        state.categoryFilter = 'ALL';
+      }
+
+      const datalist = document.getElementById('category-suggestions');
+      if (datalist) {
+        datalist.innerHTML = categories.map(cat => `<option value="${escapeHtml(cat)}"></option>`).join('');
+      }
+    }
+
+
+
+
+    function renderFilterPills() {
+      const pills = document.querySelectorAll('.status-pill');
+      pills.forEach(btn => {
+        const status = btn.getAttribute('data-status');
+        if (status === state.statusFilter) {
+          btn.className = 'status-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition bg-lilac-700 text-white shadow-xs';
+        } else {
+          btn.className = 'status-pill px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-white hover:bg-lilac-100 text-lilac-900 border border-lilac-200';
+        }
+      });
+    }
+
+    function getStatusBadgeHtml(status) {
+      if (status === 'OPEN_PO') {
+        return '<span class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-lilac-200/95 text-lilac-900 border border-lilac-300 shadow-xs">🌸 Open PO</span>';
+      }
+      if (status === 'READY') {
+        return '<span class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-mint-100/95 text-mint-700 border border-mint-200 shadow-xs">✅ Ready</span>';
+      }
+      return '<span class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-gray-100/95 text-gray-600 border border-gray-200 shadow-xs">🔒 Closed</span>';
+    }
+
+    // ==================== RENDERING UI ====================
+    function renderAll() {
+      const settings = getSettings();
+      document.getElementById('header-brand-title').textContent = settings.brandName;
+      document.getElementById('hero-note-display').textContent = settings.heroNote || DEFAULT_SETTINGS.heroNote;
+
+      const tierBadge = document.getElementById('active-tier-badge');
+      const cartTierTag = document.getElementById('cart-tier-tag');
+      const btnOpenGate = document.getElementById('btn-open-reseller-gate');
+      const btnExitReseller = document.getElementById('btn-exit-reseller');
+      const modeBannerText = document.getElementById('mode-banner-text');
+
+      if (state.isResellerMode) {
+        tierBadge.textContent = 'Reseller';
+        tierBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-lilac-800 text-white';
+        cartTierTag.textContent = 'Reseller';
+        cartTierTag.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-lilac-800 text-white';
+        btnOpenGate.classList.add('hidden');
+        btnExitReseller.classList.remove('hidden');
+        modeBannerText.innerHTML = `Mode <strong>Mitra Reseller ${escapeHtml(settings.brandName)}</strong> 🤎 — Harga khusus & info diskon aktif`;
+      } else {
+        tierBadge.textContent = 'Customer';
+        tierBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blush-100 text-pink-800 border border-blush-200';
+        cartTierTag.textContent = 'Customer';
+        cartTierTag.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blush-100 text-pink-800';
+        btnOpenGate.classList.remove('hidden');
+        btnExitReseller.classList.add('hidden');
+        modeBannerText.innerHTML = `Katalog Resmi <strong>${escapeHtml(settings.brandName)}</strong> ✨`;
+      }
+
+      renderFilterPills();
+      renderCatalogGrid();
+      renderCartUI();
+    }
+
+    function renderCatalogGrid() {
+      const scopedProducts = getScopedProducts();
+
+      // Update Hero Stats
+      document.getElementById('stat-total-items').textContent = `${scopedProducts.length} Item`;
+      const availCount = scopedProducts.filter(p => p.status !== 'CLOSE_PO').length;
+      document.getElementById('stat-available-items').textContent = `${availCount} Tersedia`;
+
+      // Apply Filters
+      const filtered = scopedProducts.filter(p => {
+        const matchStatus = state.statusFilter === 'ALL' || p.status === state.statusFilter;
+        const matchCat = state.categoryFilter === 'ALL' || p.category === state.categoryFilter;
+        const q = state.searchQuery;
+        const matchSearch = !q ||
+          (p.title && p.title.toLowerCase().includes(q)) ||
+          (p.category && p.category.toLowerCase().includes(q)) ||
+          (p.description && p.description.toLowerCase().includes(q));
+        return matchStatus && matchCat && matchSearch;
+      });
+
+      const grid = document.getElementById('catalog-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(product => {
+        const isClosed = product.status === 'CLOSE_PO';
+        const cartItem = state.cart.find(c => c.productId === product.id);
+        const qtyInCart = cartItem ? cartItem.qty : 0;
+        const coverSrc = product.imageData || product.image || createPastelProductImage('📚', '#FBF6F2', '#F9F3F1', product.category || 'Ummasho Edustore');
+        const isPromoActive = !state.isResellerMode && hasValidCustomerPromo(product);
+
+        // Pricing Section (Strictly isolated by mode)
+        let priceHtml = '';
+        if (state.isResellerMode) {
+          const resolution = resolveResellerTierForProduct(product, Math.max(1, qtyInCart));
+          const tiers = resolution.tiers;
+          const custPrice = Number(product.customerPrice) || 0;
+          const lowestTierPrice = Math.min(...tiers.map(t => t.unitPrice));
+          const maxDiscount = Math.max(0, custPrice - lowestTierPrice);
+          const highlightedLevel = qtyInCart > 0 ? resolution.activeTier.level : null;
+
+          const tierGridColsClass = tiers.length === 1
+            ? 'grid-cols-1'
+            : tiers.length === 2
+              ? 'grid-cols-2'
+              : 'grid-cols-2 sm:grid-cols-2';
+
+          const tierPillsHtml = tiers.map((t, idx) => {
+            const nextMin = idx + 1 < tiers.length ? (tiers[idx + 1].minQty - 1) : null;
+            const rangeLabel = nextMin !== null
+              ? (t.minQty === nextMin ? `${t.minQty} pcs` : `${t.minQty}-${nextMin} pcs`)
+              : `≥${t.minQty} pcs`;
+            const isActivePill = highlightedLevel === t.level;
+            const modeTag = t.mode === 'persen' && t.pct !== null ? ` (${t.pct}% off)` : '';
+
+            return `
+              <div class="px-1.5 py-1 rounded-xl border text-center ${isActivePill ? 'bg-lilac-200/90 border-lilac-500' : 'bg-lilac-50/90 border-lilac-200/80'}">
+                <div class="text-[8px] font-bold text-lilac-700 truncate">${escapeHtml(t.name)} • ${rangeLabel}</div>
+                <div class="text-[9px] sm:text-[10px] font-extrabold text-lilac-900">${formatCompactRupiah(t.unitPrice)}<span class="text-[8px] font-bold text-emerald-700">${escapeHtml(modeTag)}</span></div>
+              </div>
+            `;
+          }).join('');
+
+          priceHtml = `
+            <div class="mt-2 pt-2 border-t border-lilac-100 space-y-1.5">
+              <div class="flex items-center justify-between gap-1 text-[10px] text-[#A1948A]">
+                <span class="line-through">${formatRupiah(custPrice)}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-mint-100 text-mint-700 font-bold">Diskon s/d ${formatRupiah(maxDiscount)}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-1">
+                <div class="text-sm sm:text-base font-extrabold text-lilac-800">
+                  ${formatRupiah(qtyInCart > 0 ? resolution.unitPrice : tiers[0].unitPrice)}
+                </div>
+                <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-lilac-100 text-lilac-800 truncate">
+                  ${qtyInCart > 0 ? resolution.activeTier.name : `Min ${tiers[0].minQty} pcs`}
+                </span>
+              </div>
+              <div class="grid ${tierGridColsClass} gap-1 pt-0.5">
+                ${tierPillsHtml}
+              </div>
+            </div>
+          `;
+        } else if (isPromoActive) {
+          const badgeText = getPromoBadgeLabel(product);
+          priceHtml = `
+            <div class="mt-2 pt-2 border-t border-lilac-100">
+              <div class="flex items-center justify-between gap-1 text-[10px]">
+                <span class="line-through text-[#AFA197]">${formatRupiah(product.customerPrice)}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-blush-100 text-pink-800 font-extrabold border border-blush-200">${escapeHtml(badgeText)}</span>
+              </div>
+              <div class="text-sm sm:text-base font-extrabold text-pink-700 mt-0.5">
+                ${formatRupiah(product.promoPrice)}
+              </div>
+            </div>
+          `;
+        } else {
+          priceHtml = `
+            <div class="mt-2 pt-2 border-t border-lilac-100">
+              <div class="text-[10px] text-[#A1948A]">Harga Normal</div>
+              <div class="text-sm sm:text-base font-extrabold text-lilac-900">
+                ${formatRupiah(product.customerPrice)}
+              </div>
+            </div>
+          `;
+        }
+
+        // Action Button Section
+        let actionHtml = '';
+        if (isClosed) {
+          actionHtml = `
+            <button type="button" disabled class="w-full py-2 px-2 rounded-2xl bg-gray-100 text-gray-400 font-bold text-[11px] cursor-not-allowed">
+              Closed PO
+            </button>
+          `;
+        } else if (qtyInCart > 0) {
+          actionHtml = `
+            <div class="flex items-center justify-between bg-lilac-200/85 rounded-2xl p-1 border border-lilac-300">
+              <button type="button" onclick="updateCartQty('${product.id}', -1)" class="w-7 h-7 rounded-xl bg-white text-lilac-900 font-extrabold text-sm flex items-center justify-center shadow-2xs active:scale-90">−</button>
+              <span class="text-xs font-extrabold text-lilac-900">${qtyInCart}</span>
+              <button type="button" onclick="updateCartQty('${product.id}', 1)" class="w-7 h-7 rounded-xl bg-lilac-700 text-white font-extrabold text-sm flex items-center justify-center shadow-2xs active:scale-90">+</button>
+            </div>
+          `;
+        } else {
+          actionHtml = `
+            <button type="button" onclick="addToCart('${product.id}')" class="w-full py-2 px-2.5 rounded-2xl bg-gradient-to-r from-lilac-600 to-lilac-700 hover:from-lilac-700 hover:to-lilac-800 text-white font-bold text-[11px] sm:text-xs shadow-2xs transition active:scale-95">
+              + Keranjang
+            </button>
+          `;
+        }
+
+        return `
+          <article class="bg-white rounded-3xl border border-lilac-200/90 shadow-card hover:shadow-cute transition-all duration-200 overflow-hidden flex flex-col justify-between group">
+            <div>
+              <!-- Image Container -->
+              <div class="relative aspect-[4/3] bg-lilac-100 overflow-hidden">
+                <img
+                  src="${coverSrc}" ${product.hasImg && !product.imageData ? `data-pid="${product.id}"` : ''}
+                  alt="${escapeHtml(product.title)}"
+                  loading="lazy"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${isClosed ? 'grayscale opacity-75' : ''}"
+                />
+                <div class="absolute top-2 left-2">
+                  ${getStatusBadgeHtml(product.status)}
+                </div>
+                ${isPromoActive ? `
+                  <div class="absolute top-2 right-2">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-pink-500 text-white shadow-xs">✨ ${escapeHtml(getPromoBadgeLabel(product))}</span>
+                  </div>
+                ` : ''}
+                ${product.weight ? `
+                  <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[9px] font-bold text-lilac-900">
+                    ${product.weight}g
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- Card Content -->
+              <div class="p-2.5 sm:p-3.5">
+                <div class="text-[10px] font-bold text-lilac-600 truncate">${escapeHtml(product.category || 'Koleksi')}</div>
+                <h3 class="font-cute text-xs sm:text-sm font-bold text-lilac-900 line-clamp-2 leading-snug mt-0.5 min-h-[2.3rem]">
+                  ${escapeHtml(product.title)}
+                </h3>
+                <p class="text-[10px] sm:text-[11px] text-[#90847A] line-clamp-2 mt-1 leading-relaxed">
+                  ${escapeHtml(product.description || '')}
+                </p>
+                ${product.eta ? `
+                  <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-lilac-100/90 text-[9px] sm:text-[10px] font-semibold text-lilac-800 max-w-full truncate">
+                    <span>🗓️</span>
+                    <span class="truncate">${escapeHtml(product.eta)}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="px-2.5 pb-2.5 sm:px-3.5 sm:pb-3.5 pt-0">
+              ${priceHtml}
+              <div class="mt-2.5">
+                ${actionHtml}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      hydrateProductImages();
+    }
+
+    // ==================== CART & ORDER FORMAT ====================
+    function loadCartFromStorage() {
+      try {
+        const raw = safeGetStorage(STORAGE_KEYS.CART);
+        state.cart = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(state.cart)) state.cart = [];
+      } catch (e) {
+        state.cart = [];
+      }
+    }
+
+    function saveCartToStorage() {
+      safeSetStorage(STORAGE_KEYS.CART, JSON.stringify(state.cart));
+    }
+
+    function addToCart(productId) {
+      const existing = state.cart.find(c => c.productId === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ productId, qty: 1 });
+      }
+      saveCartToStorage();
+      renderCatalogGrid();
+      renderCartUI();
+      showToast('Ditambahkan ke keranjang! 🛍️', 'success');
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = state.cart.findIndex(c => c.productId === productId);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+      saveCartToStorage();
+      renderCatalogGrid();
+      renderCartUI();
+    }
+
+    function toggleCartDrawer(open) {
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const drawer = document.getElementById('cart-drawer');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
+        renderCartUI();
+      } else {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('translate-x-full');
+      }
+    }
+
+    function renderCartUI() {
+      const scopedProducts = getScopedProducts();
+      const validCart = [];
+      let totalQty = 0;
+      let totalPrice = 0;
+      let totalWeight = 0;
+      let totalSavings = 0;
+
+      state.cart.forEach(item => {
+        const prod = scopedProducts.find(p => p.id === item.productId);
+        if (prod && prod.status !== 'CLOSE_PO') {
+          const tierInfo = state.isResellerMode ? resolveResellerTierForProduct(prod, item.qty) : null;
+          const unitPrice = tierInfo ? tierInfo.unitPrice : getEffectiveCustomerPrice(prod);
+          const normalCustPrice = Number(prod.customerPrice) || unitPrice;
+          validCart.push({ ...item, product: prod, unitPrice, tierInfo });
+          totalQty += item.qty;
+          totalPrice += unitPrice * item.qty;
+          totalWeight += (Number(prod.weight) || 0) * item.qty;
+          if (normalCustPrice > unitPrice) {
+            totalSavings += (normalCustPrice - unitPrice) * item.qty;
+          }
+        }
+      });
+
+      document.getElementById('cart-badge-count').textContent = totalQty;
+
+      // Floating Bottom Bar
+      const floatBar = document.getElementById('floating-cart-bar');
+      if (totalQty > 0) {
+        floatBar.classList.remove('translate-y-24', 'opacity-0');
+        document.getElementById('floating-cart-count').textContent = `${totalQty} Item Dipilih`;
+        document.getElementById('floating-cart-total').textContent = formatRupiah(totalPrice);
+      } else {
+        floatBar.classList.add('translate-y-24', 'opacity-0');
+      }
+
+      const container = document.getElementById('cart-items-container');
+      const checkoutForm = document.getElementById('checkout-form-section');
+      const footer = document.getElementById('cart-footer');
+
+      if (validCart.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4 rounded-3xl bg-white border border-lilac-200">
+            <div class="text-3xl mb-2">🛍️</div>
+            <p class="font-cute text-sm font-bold text-lilac-900">Keranjang masih kosong</p>
+            <p class="text-xs text-lilac-700/80 mt-1">Yuk pilih produk favoritmu dari katalog!</p>
+          </div>
+        `;
+        checkoutForm.classList.add('hidden');
+        footer.classList.add('hidden');
+        return;
+      }
+
+      container.innerHTML = validCart.map(({ product, qty, unitPrice, tierInfo }) => {
+        const thumb = product.imageData || product.image || createPastelProductImage('📚', '#FBF6F2', '#F9F3F1', product.category || 'Book');
+        const isPromo = !state.isResellerMode && hasValidCustomerPromo(product);
+        const normalPrice = Number(product.customerPrice) || unitPrice;
+        const itemDiscount = Math.max(0, (normalPrice - unitPrice) * qty);
+
+        return `
+          <div class="p-3 rounded-2xl bg-white border border-lilac-200 space-y-2">
+            <div class="flex items-center gap-3">
+              <img src="${thumb}" alt="" class="w-12 h-12 rounded-xl object-cover border border-lilac-100 shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-bold text-lilac-900 line-clamp-1">${escapeHtml(product.title)}</div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                  <span class="text-[11px] font-extrabold text-lilac-700">${formatRupiah(unitPrice)}</span>
+                  ${tierInfo ? `
+                    <span class="px-1.5 py-0.5 rounded-full bg-lilac-200 text-lilac-900 text-[9px] font-extrabold">${escapeHtml(tierInfo.activeTier.name)}</span>
+                    ${normalPrice > unitPrice ? `<span class="text-[10px] line-through text-lilac-400">${formatRupiah(normalPrice)}</span>` : ''}
+                  ` : ''}
+                  ${isPromo ? `<span class="px-1.5 py-0.2 rounded-full bg-blush-100 text-pink-800 text-[9px] font-bold">${escapeHtml(getPromoBadgeLabel(product))}</span>` : ''}
+                </div>
+                ${tierInfo && itemDiscount > 0 ? `
+                  <div class="text-[10px] font-bold text-emerald-700 mt-0.5">Diskon item: ${formatRupiah(itemDiscount)}</div>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 bg-lilac-100 rounded-xl p-1">
+                <button type="button" onclick="updateCartQty('${product.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-lilac-900 font-bold text-xs">−</button>
+                <span class="text-xs font-extrabold px-1">${qty}</span>
+                <button type="button" onclick="updateCartQty('${product.id}', 1)" class="w-6 h-6 rounded-lg bg-lilac-700 text-white font-bold text-xs">+</button>
+              </div>
+            </div>
+            ${tierInfo && tierInfo.nextTier && tierInfo.qtyToNextTier > 0 ? `
+              <div class="px-2.5 py-1.5 rounded-xl bg-lilac-50 border border-lilac-200/80 flex items-center justify-between gap-2 text-[10px]">
+                <span class="text-lilac-800 font-semibold">
+                  Tambah <strong>${tierInfo.qtyToNextTier} pcs</strong> lagi untuk harga <strong>${escapeHtml(tierInfo.nextTier.name)}</strong> (${formatRupiah(tierInfo.nextTierPrice)}/pcs)!
+                </span>
+                <button type="button" onclick="updateCartQty('${product.id}', ${tierInfo.qtyToNextTier})" class="px-2 py-0.5 rounded-lg bg-lilac-700 text-white font-extrabold shrink-0 hover:bg-lilac-800">
+                  +${tierInfo.qtyToNextTier}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      checkoutForm.classList.remove('hidden');
+      footer.classList.remove('hidden');
+
+      document.getElementById('cart-total-weight').textContent = `${totalWeight.toLocaleString('id-ID')} gr`;
+      document.getElementById('cart-total-price').textContent = formatRupiah(totalPrice);
+
+      const discountRow = document.getElementById('cart-discount-row');
+      const discountLabel = document.getElementById('cart-discount-label');
+      if (totalSavings > 0) {
+        discountRow.classList.remove('hidden');
+        discountLabel.textContent = state.isResellerMode ? 'Total Diskon Reseller' : 'Total Hemat Promo / PO';
+        document.getElementById('cart-total-discount').textContent = formatRupiah(totalSavings);
+      } else {
+        discountRow.classList.add('hidden');
+      }
+
+      updateWaPreview();
+    }
+
+    function buildWhatsAppOrderText() {
+      const settings = getSettings();
+      const scopedProducts = getScopedProducts();
+      const buyerName = (document.getElementById('buyer-name')?.value || '').trim() || '-';
+      const buyerAddress = (document.getElementById('buyer-address')?.value || '').trim() || '-';
+      const buyerNotes = (document.getElementById('buyer-notes')?.value || '').trim();
+
+      const headerTag = state.isResellerMode ? `[ORDER RESELLER ${settings.brandName.toUpperCase()}]` : `[ORDER CUSTOMER ${settings.brandName.toUpperCase()}]`;
+      let lines = [
+        headerTag,
+        `Halo kak, saya mau order dari katalog ${settings.brandName}:`,
+        '',
+        `Nama: ${buyerName}`,
+        `Alamat: ${buyerAddress}`
+      ];
+
+      if (buyerNotes) {
+        lines.push(`Catatan: ${buyerNotes}`);
+      }
+
+      lines.push('', '*Daftar Pesanan:*');
+
+      let totalPrice = 0;
+      let totalWeight = 0;
+      let totalDiscount = 0;
+      let idx = 1;
+
+      state.cart.forEach(item => {
+        const prod = scopedProducts.find(p => p.id === item.productId);
+        if (prod && prod.status !== 'CLOSE_PO') {
+          const tierInfo = state.isResellerMode ? resolveResellerTierForProduct(prod, item.qty) : null;
+          const unitPrice = tierInfo ? tierInfo.unitPrice : getEffectiveCustomerPrice(prod);
+          const normalCust = Number(prod.customerPrice) || unitPrice;
+          const sub = unitPrice * item.qty;
+          totalPrice += sub;
+          totalWeight += (Number(prod.weight) || 0) * item.qty;
+          if (normalCust > unitPrice) {
+            totalDiscount += (normalCust - unitPrice) * item.qty;
+          }
+          const promoNote = (!state.isResellerMode && hasValidCustomerPromo(prod)) ? ` [${getPromoBadgeLabel(prod)}]` : '';
+          const tierNote = tierInfo ? ` [${tierInfo.activeTier.name}]` : '';
+          lines.push(`${idx}. ${prod.title}${tierNote}${promoNote} (${item.qty}x @ ${formatRupiah(unitPrice)}) = ${formatRupiah(sub)}`);
+          idx++;
+        }
+      });
+
+      lines.push('');
+      lines.push(`Estimasi Berat: ${totalWeight.toLocaleString('id-ID')} gr`);
+      if (state.isResellerMode && totalDiscount > 0) {
+        lines.push(`Total Diskon Reseller: ${formatRupiah(totalDiscount)}`);
+      }
+      lines.push(`*Total Estimasi: ${formatRupiah(totalPrice)}*`);
+      lines.push('(Belum termasuk ongkir. Mohon info total & rekeningnya ya kak 🙏)');
+
+      return lines.join('\n');
+    }
+
+    function updateWaPreview() {
+      const previewEl = document.getElementById('wa-message-preview');
+      if (previewEl) {
+        previewEl.textContent = buildWhatsAppOrderText();
+      }
+    }
+
+    function copyWaMessage() {
+      const text = buildWhatsAppOrderText();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Format pesanan berhasil disalin! 📋', 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function sendToWhatsApp() {
+      const settings = getSettings();
+      const phone = (settings.whatsappNumber || '').replace(/[^0-9]/g, '');
+      if (!phone) {
+        showToast('Nomor WhatsApp admin belum diatur.', 'warning');
+        return;
+      }
+      const text = buildWhatsAppOrderText();
+      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function formatRupiah(num) {
+      const val = Number(num) || 0;
+      return 'Rp' + val.toLocaleString('id-ID');
+    }
+
+    function formatCompactRupiah(num) {
+      const val = Number(num) || 0;
+      if (val >= 1000 && val % 1000 === 0) {
+        return 'Rp' + (val / 1000) + 'rb';
+      }
+      if (val >= 1000) {
+        return 'Rp' + (val / 1000).toFixed(1).replace('.0', '') + 'rb';
+      }
+      return 'Rp' + val.toLocaleString('id-ID');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-lilac-800 text-white border-lilac-600',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-white text-lilac-900 border-lilac-300'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-bold transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+  </script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDeXUooC2rCO98N8b4wL3Ax25TP_DRRTl8",
+    authDomain: "naqiya-app.firebaseapp.com",
+    projectId: "naqiya-app",
+    storageBucket: "naqiya-app.firebasestorage.app",
+    messagingSenderId: "160388626453",
+    appId: "1:160388626453:web:9f71eb88f550be99c2f61c"
+  };
+  const db = getFirestore(initializeApp(firebaseConfig));
+  const CATALOG_ID = "ue";
+  const PIN_PREFIX = "UE_";
+
+  window.nqCloud = {
+    async loadCatalog() {
+      const s = await getDoc(doc(db, "catalog", CATALOG_ID));
+      return s.exists() ? s.data() : null;
+    },
+    async getPin(pin) {
+      try {
+        const s = await getDoc(doc(db, "catalog_pins", PIN_PREFIX + pin));
+        return s.exists() ? s.data() : null;
+      } catch (e) { return null; }
+    },
+    async getImage(id) {
+      const s = await getDoc(doc(db, "catalog_images", CATALOG_ID + "_" + id));
+      return s.exists() ? s.data().d : null;
+    }
+  };
+  window.dispatchEvent(new Event("nq-cloud-ready"));
+</script>
+</body>
+</html>
