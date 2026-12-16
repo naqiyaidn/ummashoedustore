@@ -1145,6 +1145,7 @@
                         <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                             <input type="checkbox" id="prod-show-catalog" checked class="w-4 h-4 accent-lilac-600 rounded">
                             <span>Tampilkan di katalog online</span>
+                            <small class="block text-[10px] font-normal text-slate-400">Produk baru tampil jika ada stok ready atau Jadwal Close PO yang masih dibuka.</small>
                         </label>
                     </div>
 
@@ -3271,17 +3272,31 @@ onAuthStateChanged(auth, async (user) => {
 
         function buildCatalogProducts() {
             const out = [];
+            const skipped = [];
             const now = Date.now();
             (window.state.inventory || []).forEach(p => {
-                if (p.showInCatalog === false) return;
-                const free = Math.max(0, (Number(p.stock) || 0) - getBookedPoQty(p.id));
+                if (p.showInCatalog === false) {
+                    skipped.push({ name: p.name, reason: 'kotak "Tampilkan di katalog online" tidak dicentang' });
+                    return;
+                }
+                const booked = getBookedPoQty(p.id);
+                const free = Math.max(0, (Number(p.stock) || 0) - booked);
                 const info = getClosePoInfo(p);
                 const poOpen = !!(info && !info.closed);
                 let status = null;
                 if (free > 0) status = 'READY';
                 else if (poOpen) status = 'OPEN_PO';
                 else if (info && info.closed && (now - new Date(p.closePo).getTime()) <= 14 * 86400000) status = 'CLOSE_PO';
-                if (!status) return;
+                if (!status) {
+                    let reason = 'tidak ada stok ready dan tidak ada Jadwal Close PO yang masih dibuka';
+                    if ((Number(p.stock) || 0) > 0 && booked >= (Number(p.stock) || 0)) {
+                        reason = 'stok ready (' + (Number(p.stock) || 0) + ') sudah habis terpakai pesanan PO customer (' + booked + ')';
+                    } else if (info && info.closed) {
+                        reason = 'Jadwal Close PO sudah lewat lebih dari 14 hari dan tidak ada stok ready';
+                    }
+                    skipped.push({ name: p.name, reason });
+                    return;
+                }
 
                 const normal = Number(p.regularPrice) || 0;
                 const po = Number(p.poPrice) || 0;
@@ -3319,6 +3334,7 @@ onAuthStateChanged(auth, async (user) => {
                     imgV: Number(p.imgV) || 0
                 });
             });
+            window.__catalogSkipped = skipped;
             return out;
         }
 
@@ -3360,7 +3376,14 @@ onAuthStateChanged(auth, async (user) => {
                 prof.catalogPublishedPins = pins.map(p => p.pin);
                 prof.catalogPublishedAt = new Date().toISOString();
                 saveData();
-                showToast(`Katalog dipublikasikan: ${products.length} produk, ${pins.length} PIN reseller aktif.`);
+                const skippedList = window.__catalogSkipped || [];
+                showToast(`Katalog dipublikasikan: ${products.length} produk, ${pins.length} PIN reseller aktif.` + (skippedList.length ? ` ${skippedList.length} produk tidak tampil, lihat alasannya di bawah tombol.` : ''), skippedList.length ? 'info' : 'success');
+                const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                if (skippedList.length) {
+                    document.getElementById('catalog-publish-status').innerHTML =
+                        '<span class="font-bold text-amber-800">' + skippedList.length + ' produk tidak tampil di katalog:</span><br>' +
+                        skippedList.map(x => '• <strong>' + esc(x.name) + '</strong>: ' + esc(x.reason)).join('<br>');
+                }
             } catch (err) {
                 console.error('Publikasi katalog gagal:', err);
                 const denied = err && (err.code === 'permission-denied' || /permission/i.test(err.message || ''));
