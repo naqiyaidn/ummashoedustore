@@ -98,6 +98,10 @@
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-[200] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <div id="sync-banner" class="hidden fixed top-0 inset-x-0 z-[190] bg-rose-600 text-white text-xs font-bold px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <span id="sync-banner-text">Data belum tersinkron ke cloud.</span>
+        <button type="button" onclick="retryCloudSync()" class="px-3 py-1 rounded-lg bg-white text-rose-700 text-[11px] font-extrabold cursor-pointer">Coba lagi</button>
+    </div>
 
     <!-- ==================== 1. AUTHENTICATION VIEW ==================== -->
     <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#fbf7f2] via-[#f4ebdf] to-[#f3e6d8]">
@@ -223,8 +227,8 @@
                     <div class="min-w-0 flex-1">
                         <p class="text-xs font-bold text-slate-800 truncate group-hover:text-lilac-800" id="sidebar-user-name">Admin Ummasho Edustore</p>
                         <p class="text-[10px] text-emerald-700 font-semibold truncate flex items-center gap-1" id="sync-status-text">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                            <span>Tersinkron Aktif</span>
+                            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                            <span id="sync-status-label">Tersinkron Aktif</span>
                         </p>
                     </div>
                 </div>
@@ -794,6 +798,7 @@
                                         <div>
                                             <h2 class="text-base font-extrabold text-slate-800">Profil Toko & Admin</h2>
                                             <p class="text-xs text-slate-500" id="prof-email-subtitle">admin@ummashoedustore.id</p>
+                                            <p id="prof-sync-status" class="text-[11px] font-semibold text-slate-400 mt-0.5"></p>
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-1.5">
@@ -1221,6 +1226,29 @@
                         <div id="po-order-items-container" class="space-y-2.5"></div>
                     </div>
 
+                    <div id="po-nota-correction" class="hidden p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2 text-xs">
+                        <div>
+                            <p class="font-extrabold text-amber-900">Koreksi Nota Supplier (setelah barang ready)</p>
+                            <p class="text-[11px] text-amber-800">Ubah total kalau nota ternyata berbeda. Sisa tagihan dihitung ulang dari pembayaran yang sudah tercatat.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Modal Buku (Rp)</label>
+                                <input type="number" id="po-fix-items" min="0" oninput="recalcPoNotaCorrection()" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Ongkir Supplier (Rp)</label>
+                                <input type="number" id="po-fix-shipping" min="0" oninput="recalcPoNotaCorrection()" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold outline-none">
+                            </div>
+                        </div>
+                        <div id="po-fix-payments" class="text-[11px] text-slate-600"></div>
+                        <div class="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[11px] text-slate-700">
+                            <span>Total nota: <strong id="po-fix-total">Rp 0</strong></span>
+                            <span>Sudah dibayar: <strong id="po-fix-paid" class="text-emerald-700">Rp 0</strong></span>
+                            <span>Sisa: <strong id="po-fix-remaining" class="text-rose-600">Rp 0</strong></span>
+                        </div>
+                    </div>
+
                     <div class="p-3.5 rounded-2xl bg-lilac-100/60 border border-lilac-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <span class="text-slate-600">Total Qty Dipesan:</span>
@@ -1321,6 +1349,13 @@
                                     <select id="ready-pay-account" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none"></select>
                                 </div>
                             </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-1">Dibayar ke</label>
+                                <select id="ready-pay-payee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none">
+                                    <option value="Supplier">Supplier</option>
+                                    <option value="Ekspedisi">Ekspedisi (ongkir langsung)</option>
+                                </select>
+                            </div>
                             <button type="button" onclick="fillFullReadyPayment()" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Isi Lunas Penuh Sesuai Total Nota &rarr;</button>
                         </div>
 
@@ -1380,6 +1415,13 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Ambil dari Rekening</label>
                     <select id="pay-po-account" required class="w-full px-3.5 py-2 rounded-xl border border-lilac-200 text-sm bg-white outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dibayar ke</label>
+                    <select id="pay-po-payee" class="w-full px-3.5 py-2 rounded-xl border border-lilac-200 text-sm bg-white outline-none">
+                        <option value="Supplier">Supplier (buku, atau ongkir lewat supplier)</option>
+                        <option value="Ekspedisi">Ekspedisi (ongkir dibayar langsung)</option>
+                    </select>
                 </div>
                 <div class="pt-2 flex gap-2">
                     <button type="button" onclick="closeModal('modal-pay-po')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold cursor-pointer">Batal</button>
@@ -2332,6 +2374,7 @@ window.cloudSync = {
   unsub: null,
   lastUpdatedAt: "",
   async pullFromCloud(uid) {
+    if (typeof window.setSyncStatus === "function") window.setSyncStatus("syncing", "Memuat data cloud…");
     try {
       const snap = await getDoc(getUserDocRef(uid));
       const d = snap.exists() ? snap.data() : null;
@@ -2349,12 +2392,25 @@ window.cloudSync = {
       }
 
       this.ready = true;
-      if (payload) {
+      this.retryCount = 0;
+      const choice = (typeof window.resolveLocalVsCloud === "function" && !migrated)
+        ? window.resolveLocalVsCloud(payload || {})
+        : "CLOUD";
+
+      if (choice === "LOCAL") {
+        window.refreshAllUI();
+        window.saveData();
+        window.showToast("Data perangkat ini diunggah ke cloud.", "success");
+      } else if (payload) {
         window.applyLoadedState(payload);
         window.refreshAllUI();
         if (migrated) {
           window.saveData();
           window.showToast("Data lama berhasil dipindahkan ke data bersama.", "success");
+        } else {
+          window.markSynced(this.lastUpdatedAt);
+          window.clearUnsynced();
+          window.setSyncStatus("ok");
         }
       } else if (typeof window.initFreshEmptyData === "function") {
         window.initFreshEmptyData();
@@ -2362,16 +2418,32 @@ window.cloudSync = {
       this.startListener();
     } catch (e) {
       console.warn("Gagal ambil data cloud:", e);
-      if (typeof window.showToast === "function") {
-        window.showToast("Data cloud gagal dimuat. Perubahan belum disimpan ke cloud, coba muat ulang halaman.", "error");
-      }
+      this.ready = false;
+      if (typeof window.setSyncStatus === "function") window.setSyncStatus("error", window.explainCloudError(e));
+      this.scheduleRetry(uid);
     }
   },
+  scheduleRetry(uid) {
+    if ((this.retryCount || 0) >= 5) return;
+    this.retryCount = (this.retryCount || 0) + 1;
+    setTimeout(() => { if (this.enabled && !this.ready) this.pullFromCloud(uid); }, 15000 * this.retryCount);
+  },
+  retry() {
+    const u = auth.currentUser || this.user;
+    if (!u) return;
+    this.retryCount = 0;
+    this.pullFromCloud(u.uid);
+  },
   async pushToCloud(payloadObj) {
-    if (!this.ready) return;
+    if (!this.ready) {
+      if (typeof window.markUnsynced === "function") window.markUnsynced("Data cloud belum berhasil dimuat.");
+      return;
+    }
     const activeUser = auth.currentUser || this.user;
     if (!activeUser) return;
     try {
+      const json = JSON.stringify(payloadObj);
+      if (json.length > 950000) { const err = new Error("Data terlalu besar"); err.code = "data-too-large"; throw err; }
       const stamp = new Date().toISOString();
       this.lastUpdatedAt = stamp;
       await setDoc(
@@ -2380,13 +2452,17 @@ window.cloudSync = {
           email: activeUser.email || "",
           clientId: CLIENT_ID,
           initEmpty: window.__pushInitEmpty === true,
-          payloadJson: JSON.stringify(payloadObj),
+          payloadJson: json,
           updatedAt: stamp
         },
         { merge: true }
       );
+      window.clearUnsynced();
+      window.markSynced(stamp);
+      window.setSyncStatus("ok");
     } catch (e) {
       console.warn("Gagal simpan ke cloud:", e);
+      window.markUnsynced(window.explainCloudError(e));
     }
   },
   startListener() {
@@ -2403,6 +2479,9 @@ window.cloudSync = {
         try {
           this.lastUpdatedAt = d.updatedAt || this.lastUpdatedAt;
           window.applyRemoteState(JSON.parse(d.payloadJson));
+          window.markSynced(d.updatedAt);
+          window.clearUnsynced();
+          window.setSyncStatus("ok");
           window.showToast("Data diperbarui oleh " + (d.email || "pengguna lain") + ".", "info");
         } catch (e) {
           console.warn("Gagal menerapkan data terbaru:", e);
@@ -2619,6 +2698,97 @@ onAuthStateChanged(auth, async (user) => {
                 window.state.couriers = parsed.couriers;
             }
         };
+
+        // ==================== STATUS & KEAMANAN SINKRONISASI CLOUD ====================
+        function countRecords(p) {
+            if (!p) return 0;
+            return ['inventory', 'customers', 'invoices', 'purchases', 'shipments', 'transactions', 'debts', 'preInvoices']
+                .reduce((s, k) => s + (Array.isArray(p[k]) ? p[k].length : 0), 0);
+        }
+
+        function explainCloudError(err) {
+            const code = (err && err.code) || '';
+            const email = (window.cloudSync && window.cloudSync.user && window.cloudSync.user.email) || 'ini';
+            if (code === 'permission-denied') return 'Akun ' + email + ' tidak diizinkan oleh aturan Firestore. Masuk dengan akun yang terdaftar.';
+            if (code === 'unavailable' || code === 'network-request-failed') return 'Tidak ada koneksi ke Firebase.';
+            if (code === 'data-too-large') return 'Data terlalu besar untuk satu dokumen Firestore.';
+            return 'Gagal tersambung ke cloud (' + (code || (err && err.message) || 'tidak diketahui') + ').';
+        }
+
+        function setSyncStatus(kind, msg) {
+            const label = document.getElementById('sync-status-label');
+            const dot = document.getElementById('sync-dot');
+            const wrap = document.getElementById('sync-status-text');
+            const banner = document.getElementById('sync-banner');
+            const bannerText = document.getElementById('sync-banner-text');
+            const prof = document.getElementById('prof-sync-status');
+            const email = (window.cloudSync && window.cloudSync.user && window.cloudSync.user.email) || '';
+            let text, wrapCls, dotCls;
+            if (kind === 'ok') {
+                text = 'Tersinkron' + (email ? ' • ' + email : '');
+                wrapCls = 'text-emerald-700'; dotCls = 'bg-emerald-500';
+            } else if (kind === 'syncing') {
+                text = msg || 'Menyambung ke cloud…';
+                wrapCls = 'text-slate-500'; dotCls = 'bg-amber-400';
+            } else {
+                text = 'Belum tersinkron';
+                wrapCls = 'text-rose-600'; dotCls = 'bg-rose-500';
+            }
+            if (label) label.textContent = text;
+            if (wrap) wrap.className = 'text-[10px] font-semibold truncate flex items-center gap-1 ' + wrapCls;
+            if (dot) dot.className = 'w-1.5 h-1.5 rounded-full inline-block ' + dotCls;
+            if (prof) prof.textContent = kind === 'error' ? 'Belum tersinkron: ' + (msg || '') : text;
+            if (banner) {
+                if (kind === 'error') {
+                    bannerText.textContent = '⚠ Data belum tersinkron ke cloud. ' + (msg || '') + ' Perubahan hanya tersimpan di perangkat ini.';
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+        }
+        window.setSyncStatus = setSyncStatus;
+
+        window.markUnsynced = function (reason) {
+            try { localStorage.setItem(STORAGE_KEY + '_unsynced', new Date().toISOString()); } catch (e) {}
+            setSyncStatus('error', reason);
+        };
+        window.clearUnsynced = function () {
+            try { localStorage.removeItem(STORAGE_KEY + '_unsynced'); } catch (e) {}
+        };
+        window.markSynced = function (stamp) {
+            try { localStorage.setItem(STORAGE_KEY + '_synced', stamp || new Date().toISOString()); } catch (e) {}
+        };
+        window.explainCloudError = explainCloudError;
+
+        // Dipanggil saat data cloud selesai dimuat. Mencegah data yang belum tersinkron dari perangkat ini tertimpa diam-diam.
+        window.resolveLocalVsCloud = function (cloudPayload) {
+            let local = null;
+            try { local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
+            if (!local) return 'CLOUD';
+            const keys = ['inventory', 'customers', 'invoices', 'purchases', 'shipments', 'transactions', 'debts', 'preInvoices', 'accounts'];
+            const pick = p => JSON.stringify(keys.map(k => (p && p[k]) || []));
+            if (pick(local) === pick(cloudPayload)) return 'CLOUD';
+            const unsynced = localStorage.getItem(STORAGE_KEY + '_unsynced');
+            const hasSyncMarker = !!localStorage.getItem(STORAGE_KEY + '_synced');
+            const lc = countRecords(local), cc = countRecords(cloudPayload);
+            const needAsk = unsynced ? true : (!hasSyncMarker && lc > cc);
+            if (!needAsk) return 'CLOUD';
+            const when = unsynced ? ' (terakhir diubah ' + new Date(unsynced).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ')' : '';
+            const useLocal = window.confirm(
+                'Ada data di perangkat ini yang belum tersinkron ke cloud' + when + '.\n\n' +
+                'Perangkat ini: ' + lc + ' catatan\nCloud: ' + cc + ' catatan\n\n' +
+                'OK = pakai data perangkat ini dan unggah ke cloud\n' +
+                'Batal = pakai data cloud (data perangkat ini dicadangkan)'
+            );
+            if (useLocal) return 'LOCAL';
+            try { localStorage.setItem(STORAGE_KEY + '_cadangan_lokal', JSON.stringify(local)); } catch (e) {}
+            return 'CLOUD';
+        };
+
+        function retryCloudSync() {
+            if (window.cloudSync && typeof window.cloudSync.retry === 'function') window.cloudSync.retry();
+        }
 
         function saveData() {
             const payload = {
@@ -3594,7 +3764,7 @@ onAuthStateChanged(auth, async (user) => {
                         if (!isNaN(d.getTime())) days = Math.round((d.getTime() - today.getTime()) / 86400000);
                     }
                     rows.push({
-                        poId: po.id, poNumber: po.poNumber, supplier: po.supplierName || '-',
+                        poId: po.id, poNumber: po.poNumber, supplier: po.supplierName || '-', productId: it.productId,
                         name: it.name, ordered, received, remaining, days,
                         etaDate: po.etaDate || '', booked: getBookedPoQty(it.productId)
                     });
@@ -3607,6 +3777,22 @@ onAuthStateChanged(auth, async (user) => {
                 return a.days - b.days;
             });
             return rows;
+        }
+
+        function buildReadyTabRowHtml(r, detailed) {
+            return r.kind === 'PRODUCT' ? buildProductPoRowHtml(r, detailed) : buildReadyRowHtml(r, detailed);
+        }
+
+        // Barang yang ditunggu: (1) item PO supplier yang belum lengkap, (2) produk yang PO-nya sudah ditutup dan belum ada stok ready
+        function getReadyTabRows() {
+            const supplier = getReadySoonRows().map(r => ({ ...r, kind: 'SUPPLIER', sortDays: r.days }));
+            const covered = new Set(supplier.map(r => r.productId).filter(Boolean));
+            const waiting = getProductPoRows()
+                .filter(r => r.closed && r.free <= 0 && !covered.has(r.p.id))
+                .map(r => ({ ...r, kind: 'PRODUCT', sortDays: r.days, days: null }));
+            // urut dari tanggal yang paling dekat dengan hari ini (yang akan datang lebih dulu bila jaraknya sama)
+            const key = r => (r.sortDays === null || r.sortDays === undefined) ? Infinity : Math.abs(r.sortDays) * 2 + (r.sortDays < 0 ? 1 : 0);
+            return [...supplier, ...waiting].sort((a, b) => key(a) - key(b));
         }
 
         function buildProductPoRowHtml(r, detailed) {
@@ -3695,13 +3881,11 @@ onAuthStateChanged(auth, async (user) => {
             const tab = window.state.trackerTab || 'RUNNING';
             sel.innerHTML = tab === 'RUNNING'
                 ? `<option value="ALL">Semua PO Berjalan</option>
-                   <option value="OPEN">PO masih dibuka</option>
-                   <option value="SOON">Segera close (≤ 3 hari)</option>
-                   <option value="CLOSED">Sudah ditutup (menunggu ready)</option>`
+                   <option value="SOON">Segera close (≤ 3 hari)</option>`
                 : `<option value="ALL">Semua Barang Akan Ready</option>
                    <option value="SOON">Segera ready (≤ 7 hari)</option>
                    <option value="LATE">Terlambat</option>
-                   <option value="NOETA">ETA belum diisi</option>`;
+                   <option value="NOETA">Tanpa ETA</option>`;
             sel.value = 'ALL';
         }
 
@@ -3727,19 +3911,14 @@ onAuthStateChanged(auth, async (user) => {
 
             const body = document.getElementById('rpo-body');
             if (tab === 'RUNNING') {
-                const all = getProductPoRows();
-                const list = all.filter(r =>
-                    filter === 'ALL' ? true
-                    : filter === 'OPEN' ? !r.closed
-                    : filter === 'SOON' ? (!r.closed && r.days <= 3)
-                    : r.closed
-                );
+                const all = getProductPoRows().filter(r => !r.closed);
+                const list = all.filter(r => filter === 'SOON' ? r.days <= 3 : true);
                 document.getElementById('rpo-title').textContent = `PO Berjalan (${list.length}${filter !== 'ALL' ? ' dari ' + all.length : ''} judul)`;
                 body.innerHTML = list.length === 0
                     ? '<div class="p-8 text-center rounded-2xl border border-dashed border-amber-200 text-xs text-slate-400">Belum ada produk dengan Jadwal Close PO. Isi lewat Inventory → Edit Produk → Jadwal Close PO.</div>'
                     : list.map(r => buildProductPoRowHtml(r, true)).join('');
             } else {
-                const all = getReadySoonRows();
+                const all = getReadyTabRows();
                 const list = all.filter(r =>
                     filter === 'ALL' ? true
                     : filter === 'SOON' ? (r.days !== null && r.days >= 0 && r.days <= 7)
@@ -3749,7 +3928,7 @@ onAuthStateChanged(auth, async (user) => {
                 document.getElementById('rpo-title').textContent = `Barang Akan Ready (${list.length}${filter !== 'ALL' ? ' dari ' + all.length : ''} judul)`;
                 body.innerHTML = list.length === 0
                     ? '<div class="p-8 text-center rounded-2xl border border-dashed border-amber-200 text-xs text-slate-400">Tidak ada barang yang sedang ditunggu dari PO supplier.</div>'
-                    : list.map(r => buildReadyRowHtml(r, true)).join('');
+                    : list.map(r => buildReadyTabRowHtml(r, true)).join('');
             }
             safeIcons();
         }
@@ -3758,16 +3937,16 @@ onAuthStateChanged(auth, async (user) => {
             const listEl = document.getElementById('dash-po-tracker-list');
             if (!listEl) return;
             const tab = window.state.trackerTab || 'RUNNING';
-            const running = getProductPoRows();
-            const ready = getReadySoonRows();
+            const running = getProductPoRows().filter(r => !r.closed);
+            const ready = getReadyTabRows();
 
             document.getElementById('trk-tab-running').className = trackerTabClass(tab === 'RUNNING');
             document.getElementById('trk-tab-ready').className = trackerTabClass(tab === 'READY');
             document.getElementById('trk-count-running').textContent = running.length;
             document.getElementById('trk-count-ready').textContent = ready.length;
             document.getElementById('dash-po-tracker-sub').textContent = tab === 'RUNNING'
-                ? 'Buku yang punya Jadwal Close PO di Inventory, diurutkan dari close terdekat'
-                : 'Barang dari PO supplier yang belum lengkap, diurutkan dari ETA terdekat';
+                ? 'PO yang masih dibuka (customer masih bisa pesan), diurutkan dari close terdekat'
+                : 'Barang yang ditunggu, diurutkan dari tanggal yang paling dekat dengan hari ini';
 
             const rows = tab === 'RUNNING' ? running : ready;
             if (rows.length === 0) {
@@ -3780,7 +3959,7 @@ onAuthStateChanged(auth, async (user) => {
             const more = rows.length > MAX_ROWS
                 ? `<button type="button" onclick="openRunningPOModal()" class="w-full py-1.5 text-[11px] font-bold text-lilac-700 hover:underline cursor-pointer">+ ${rows.length - MAX_ROWS} judul lainnya, lihat semua</button>`
                 : '';
-            listEl.innerHTML = rows.slice(0, MAX_ROWS).map(r => tab === 'RUNNING' ? buildProductPoRowHtml(r, false) : buildReadyRowHtml(r, false)).join('') + more;
+            listEl.innerHTML = rows.slice(0, MAX_ROWS).map(r => tab === 'RUNNING' ? buildProductPoRowHtml(r, false) : buildReadyTabRowHtml(r, false)).join('') + more;
             safeIcons();
         }
 
@@ -4264,6 +4443,36 @@ ${closeBadge}
             document.getElementById('po-est-total-amount').textContent = formatRp(totalAmt);
         }
 
+function setupPoNotaCorrection(po) {
+            const box = document.getElementById('po-nota-correction');
+            if (!box) return;
+            if (!po || !(Number(po.grandTotal) > 0)) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            document.getElementById('po-fix-items').value = Number(po.itemsTotal) || 0;
+            document.getElementById('po-fix-shipping').value = Number(po.shippingTotal) || 0;
+            box.dataset.paid = Number(po.paidAmount) || 0;
+            box.dataset.origItems = Number(po.itemsTotal) || 0;
+            box.dataset.origShip = Number(po.shippingTotal) || 0;
+            const payList = document.getElementById('po-fix-payments');
+            if (payList) {
+                const pays = po.payments || [];
+                payList.innerHTML = pays.length
+                    ? '<p class="font-bold text-slate-700 mb-0.5">Riwayat pembayaran:</p>' + pays.map(x => `<p>• ${x.date} • ${x.payee || '-'} • ${formatRp(x.amount)}${x.accountName ? ' • ' + x.accountName : ''}</p>`).join('')
+                    : '<p class="text-slate-400">Belum ada riwayat pembayaran tercatat per tujuan.</p>';
+            }
+            recalcPoNotaCorrection();
+        }
+
+        function recalcPoNotaCorrection() {
+            const box = document.getElementById('po-nota-correction');
+            const total = (Number(document.getElementById('po-fix-items').value) || 0) + (Number(document.getElementById('po-fix-shipping').value) || 0);
+            const paid = Number(box.dataset.paid) || 0;
+            document.getElementById('po-fix-total').textContent = formatRp(total);
+            document.getElementById('po-fix-paid').textContent = formatRp(paid);
+            const rem = total - paid;
+            document.getElementById('po-fix-remaining').textContent = rem >= 0 ? formatRp(rem) : 'Kelebihan bayar ' + formatRp(-rem);
+        }
+
         function openPurchaseModal(poId = null) {
             const uniqueSuppliers = [...new Set(window.state.purchases.map(p => p.supplierName).filter(Boolean))];
             document.getElementById('supplier-history-list').innerHTML = uniqueSuppliers.map(s => `<option value="${s}">`).join('');
@@ -4281,9 +4490,10 @@ ${closeBadge}
                 document.getElementById('po-eta').value = po.etaDate || '';
                 document.getElementById('po-supplier-name').value = po.supplierName || '';
                 document.getElementById('po-notes').value = po.notes || '';
+                setupPoNotaCorrection(po);
 
                 (po.items || []).forEach(it => {
-                    addPurchaseOrderRow('EXISTING', it.productId, it.orderedQty, it.baseCost, it.receivedQty || 0, it.name, it.weightGram);
+                    addPurchaseOrderRow('EXISTING', it.productId, it.orderedQty, it.baseCost, it.receivedQty || 0, it.name, it.weightGram, it.shippingCostPerUnit);
                 });
             } else {
                 document.getElementById('modal-purchase-title').textContent = 'Input PO Dipesan ke Supplier';
@@ -4293,6 +4503,7 @@ ${closeBadge}
                 document.getElementById('po-eta').value = '';
                 document.getElementById('po-supplier-name').value = '';
                 document.getElementById('po-notes').value = '';
+                setupPoNotaCorrection(null);
 
                 if (window.state.inventory.length > 0) {
                     addPurchaseOrderRow('EXISTING');
@@ -4304,13 +4515,14 @@ ${closeBadge}
             document.getElementById('modal-purchase').classList.remove('hidden');
         }
 
-        function addPurchaseOrderRow(mode = 'EXISTING', selectedProdId = '', qty = 1, estCost = null, receivedQty = 0, fallbackName = '', fallbackWeight = 300) {
+        function addPurchaseOrderRow(mode = 'EXISTING', selectedProdId = '', qty = 1, estCost = null, receivedQty = 0, fallbackName = '', fallbackWeight = 300, shipUnit = null) {
             if (mode === 'EXISTING' && window.state.inventory.length === 0) mode = 'NEW';
             const container = document.getElementById('po-order-items-container');
             const row = document.createElement('div');
             row.className = 'po-ord-row bg-lilac-50/50 p-3 rounded-xl border border-lilac-200/80 space-y-2';
             row.dataset.mode = mode;
             row.dataset.receivedQty = receivedQty;
+            row.dataset.shipUnit = (shipUnit === null || shipUnit === undefined) ? '' : shipUnit;
 
             if (mode === 'EXISTING') {
                 const prodOpts = window.state.inventory.map(p =>
@@ -4320,16 +4532,16 @@ ${closeBadge}
                     <div class="grid grid-cols-12 gap-2 items-center">
                         <div class="col-span-12 sm:col-span-6">
                             <select onchange="onPOOrderProdChange(this)" class="po-ord-prod w-full px-2.5 py-1.5 rounded-lg border border-lilac-200 bg-white text-xs font-bold outline-none">${prodOpts}</select>
-                            ${receivedQty > 0 ? `<span class="text-[10px] text-emerald-700 font-bold block mt-0.5">Sudah ready: ${receivedQty} pcs</span>` : ''}
+                            ${receivedQty > 0 ? `<label class="text-[10px] text-emerald-700 font-bold flex items-center gap-1 mt-1">Sudah ready: <input type="number" min="0" value="${receivedQty}" oninput="recalcPOOrderSummary()" class="po-rec-qty w-14 px-1.5 py-0.5 rounded border border-emerald-300 bg-white text-center text-[11px] font-extrabold outline-none"> pcs (kurangi jika salah input)</label>` : ''}
                         </div>
                         <div class="col-span-5 sm:col-span-2">
-                            <input type="number" min="${Math.max(1, receivedQty)}" value="${qty}" oninput="recalcPOOrderSummary()" class="po-ord-qty w-full px-2 py-1.5 rounded-lg border border-lilac-200 bg-white text-xs text-center font-bold outline-none" title="Qty Dipesan">
+                            <input type="number" min="1" value="${qty}" oninput="recalcPOOrderSummary()" class="po-ord-qty w-full px-2 py-1.5 rounded-lg border border-lilac-200 bg-white text-xs text-center font-bold outline-none" title="Qty Dipesan">
                         </div>
                         <div class="col-span-5 sm:col-span-3">
                             <input type="number" min="0" value="${estCost !== null ? estCost : 0}" oninput="recalcPOOrderSummary()" class="po-ord-cost w-full px-2.5 py-1.5 rounded-lg border border-lilac-200 bg-white text-xs font-semibold outline-none" title="Est. Modal Buku">
                         </div>
                         <div class="col-span-2 sm:col-span-1 text-right">
-                            ${receivedQty > 0 ? `<span class="text-[10px] text-slate-400">🔒</span>` : `<button type="button" onclick="this.closest('.po-ord-row').remove(); recalcPOOrderSummary();" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
+                            ${`<button type="button" onclick="this.closest('.po-ord-row').remove(); recalcPOOrderSummary();" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-100 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
                         </div>
                     </div>
                 `;
@@ -4380,11 +4592,14 @@ ${closeBadge}
             const notes = document.getElementById('po-notes').value.trim();
 
             const items = [];
+            const pendingNewProducts = [];
             document.querySelectorAll('.po-ord-row').forEach(row => {
                 const mode = row.dataset.mode;
                 const orderedQty = Number(row.querySelector('.po-ord-qty').value) || 0;
                 const baseCost = Number(row.querySelector('.po-ord-cost').value) || 0;
-                const receivedQty = Number(row.dataset.receivedQty) || 0;
+                const recInput = row.querySelector('.po-rec-qty');
+                let receivedQty = recInput ? Math.max(0, Number(recInput.value) || 0) : (Number(row.dataset.receivedQty) || 0);
+                if (receivedQty > orderedQty) receivedQty = orderedQty;
 
                 if (orderedQty <= 0) return;
 
@@ -4399,7 +4614,7 @@ ${closeBadge}
                             orderedQty,
                             receivedQty,
                             baseCost,
-                            shippingCostPerUnit: Number(prod.shippingCost) || 0
+                            shippingCostPerUnit: (row.dataset.shipUnit !== undefined && row.dataset.shipUnit !== '') ? (Number(row.dataset.shipUnit) || 0) : (Number(prod.shippingCost) || 0)
                         });
                     }
                 } else {
@@ -4422,7 +4637,7 @@ ${closeBadge}
                             ],
                             stock: 0
                         };
-                        window.state.inventory.push(newProd);
+                        pendingNewProducts.push(newProd);
                         items.push({
                             productId: newProd.id,
                             name: newProd.name,
@@ -4444,6 +4659,42 @@ ${closeBadge}
             if (editId) {
                 const idx = window.state.purchases.findIndex(p => p.id === editId);
                 if (idx !== -1) {
+                    const oldPo = window.state.purchases[idx];
+                    const oldRec = {};
+                    (oldPo.items || []).forEach(o => { oldRec[o.productId] = (oldRec[o.productId] || 0) + (Number(o.receivedQty) || 0); });
+                    const newRec = {};
+                    items.forEach(it => { newRec[it.productId] = (newRec[it.productId] || 0) + (Number(it.receivedQty) || 0); });
+                    const deltaByProd = {};
+                    new Set([...Object.keys(oldRec), ...Object.keys(newRec)]).forEach(pid => {
+                        const d = (newRec[pid] || 0) - (oldRec[pid] || 0);
+                        if (d !== 0) deltaByProd[pid] = d;
+                    });
+                    for (const [pid, d] of Object.entries(deltaByProd)) {
+                        const pr = window.state.inventory.find(p => p.id === pid);
+                        if (pr && d < 0 && (Number(pr.stock) || 0) + d < 0) {
+                            showToast(`Stok "${pr.name}" tidak cukup untuk mengurangi ready ${-d} pcs (stok sekarang ${pr.stock}). Mungkin sebagian sudah terjual di invoice.`, 'error');
+                            return;
+                        }
+                    }
+                    pendingNewProducts.forEach(np => window.state.inventory.push(np));
+                    Object.entries(deltaByProd).forEach(([pid, d]) => {
+                        const pr = window.state.inventory.find(p => p.id === pid);
+                        if (pr) pr.stock = Math.max(0, (Number(pr.stock) || 0) + d);
+                    });
+                    // nota otomatis ikut berubah sesuai selisih qty ready (kecuali kamu mengubah totalnya manual)
+                    let autoItems = Number(oldPo.itemsTotal) || 0, autoShip = Number(oldPo.shippingTotal) || 0;
+                    items.forEach(it => {
+                        const oi = (oldPo.items || []).find(o => o.productId === it.productId);
+                        const d = (Number(it.receivedQty) || 0) - (oi ? (Number(oi.receivedQty) || 0) : 0);
+                        autoItems += d * (Number(it.baseCost) || 0);
+                        autoShip += d * (Number(it.shippingCostPerUnit) || 0);
+                    });
+                    (oldPo.items || []).forEach(o => {
+                        if (!items.some(it => it.productId === o.productId)) {
+                            autoItems -= (Number(o.receivedQty) || 0) * (Number(o.baseCost) || 0);
+                            autoShip -= (Number(o.receivedQty) || 0) * (Number(o.shippingCostPerUnit) || 0);
+                        }
+                    });
                     const allCompleted = items.every(it => it.receivedQty >= it.orderedQty);
                     const anyReceived = items.some(it => it.receivedQty > 0);
                     window.state.purchases[idx] = {
@@ -4456,9 +4707,28 @@ ${closeBadge}
                         items,
                         status: window.state.purchases[idx].statusManual ? window.state.purchases[idx].status : (allCompleted ? 'COMPLETED' : (anyReceived ? 'PARTIAL_READY' : 'ORDERED'))
                     };
+                    const notaBox = document.getElementById('po-nota-correction');
+                    let finalItems = Math.max(0, Math.round(autoItems)), finalShip = Math.max(0, Math.round(autoShip));
+                    if (notaBox && !notaBox.classList.contains('hidden')) {
+                        const fixItems = Math.max(0, Number(document.getElementById('po-fix-items').value) || 0);
+                        const fixShip = Math.max(0, Number(document.getElementById('po-fix-shipping').value) || 0);
+                        const userChanged = fixItems !== (Number(notaBox.dataset.origItems) || 0) || fixShip !== (Number(notaBox.dataset.origShip) || 0);
+                        if (userChanged) { finalItems = fixItems; finalShip = fixShip; }
+                    }
+                    const cur = window.state.purchases[idx];
+                    const grand = finalItems + finalShip;
+                    const paid = Number(cur.paidAmount) || 0;
+                    window.state.purchases[idx] = {
+                        ...cur,
+                        itemsTotal: finalItems,
+                        shippingTotal: finalShip,
+                        grandTotal: grand,
+                        paymentStatus: grand === 0 ? 'UNPAID' : (paid >= grand ? 'PAID' : (paid > 0 ? 'PARTIAL' : 'UNPAID'))
+                    };
                 }
                 showToast(`Pesanan ${poNumber} berhasil diperbarui!`);
             } else {
+                pendingNewProducts.forEach(np => window.state.inventory.push(np));
                 window.state.purchases.push({
                     id: uid('po'),
                     poNumber,
@@ -4482,9 +4752,29 @@ ${closeBadge}
         }
 
         function deletePurchaseOrder(poId) {
+            const po = window.state.purchases.find(p => p.id === poId);
+            if (!po) return;
+            const recByProd = {};
+            (po.items || []).forEach(it => { recByProd[it.productId] = (recByProd[it.productId] || 0) + (Number(it.receivedQty) || 0); });
+            const totalRec = Object.values(recByProd).reduce((s, v) => s + v, 0);
+            for (const [pid, q] of Object.entries(recByProd)) {
+                const pr = window.state.inventory.find(p => p.id === pid);
+                if (pr && q > 0 && (Number(pr.stock) || 0) < q) {
+                    showToast(`PO tidak bisa dihapus: stok "${pr.name}" (${pr.stock}) kurang dari ${q} pcs yang diterima dari PO ini. Mungkin sudah terjual di invoice. Kurangi qty ready lewat Edit PO bila perlu.`, 'error');
+                    return;
+                }
+            }
+            let msg = `Hapus ${po.poNumber} (${po.supplierName})?`;
+            if (totalRec > 0) msg += `\n\nStok produk akan dikurangi ${totalRec} pcs sesuai barang yang sudah diterima.`;
+            if ((Number(po.paidAmount) || 0) > 0) msg += `\nPembayaran ${formatRp(po.paidAmount)} yang sudah tercatat TIDAK dikembalikan otomatis ke rekening. Catat pengembalian dana manual lewat Pemasukan Lainnya jika ada.`;
+            if (!window.confirm(msg)) return;
+            Object.entries(recByProd).forEach(([pid, q]) => {
+                const pr = window.state.inventory.find(p => p.id === pid);
+                if (pr) pr.stock = Math.max(0, (Number(pr.stock) || 0) - q);
+            });
             window.state.purchases = window.state.purchases.filter(p => p.id !== poId);
             saveData();
-            showToast('PO dihapus.', 'info');
+            showToast('PO dihapus' + (totalRec > 0 ? ' dan stok dikurangi.' : '.'), 'info');
         }
 
         // ==================== CEKLIS BARANG READY GABUNGAN ====================
@@ -4670,6 +4960,8 @@ ${closeBadge}
             const readyDate = document.getElementById('ready-date').value;
             const payAmount = Number(document.getElementById('ready-pay-amount').value) || 0;
             const payAccId = document.getElementById('ready-pay-account').value;
+            const payee = document.getElementById('ready-pay-payee').value;
+            const payAccObj = window.state.accounts.find(a => a.id === payAccId);
 
             const checkedEntries = [];
             let batchItemsSubtotal = 0;
@@ -4769,7 +5061,8 @@ ${closeBadge}
                     shippingTotal: newShippingTotal,
                     grandTotal: newGrandTotal,
                     paidAmount: newPaidAmount,
-                    paymentStatus: newPaymentStatus
+                    paymentStatus: newPaymentStatus,
+                    payments: poPayShare > 0 ? [...(po.payments || []), { date: readyDate, amount: poPayShare, payee, accountName: payAccObj ? payAccObj.name : '' }] : (po.payments || [])
                 };
             });
 
@@ -4786,7 +5079,7 @@ ${closeBadge}
                         accountId: acc.id,
                         accountName: acc.name,
                         amount: payAmount,
-                        note: `Pembayaran Barang Ready (${involvedPoNumbers.join(', ')})`
+                        note: `Pembayaran Barang Ready (${involvedPoNumbers.join(', ')}) — dibayar ke ${payee}`
                     });
                 }
             }
@@ -4826,6 +5119,7 @@ ${closeBadge}
             const payDate = document.getElementById('pay-po-date').value;
             const payAmount = Number(document.getElementById('pay-po-amount').value) || 0;
             const accId = document.getElementById('pay-po-account').value;
+            const payee = document.getElementById('pay-po-payee').value;
 
             const poIdx = window.state.purchases.findIndex(p => p.id === poId);
             const accIdx = window.state.accounts.findIndex(a => a.id === accId);
@@ -4838,7 +5132,8 @@ ${closeBadge}
             window.state.purchases[poIdx] = {
                 ...po,
                 paidAmount: newPaid,
-                paymentStatus: newPaid >= (Number(po.grandTotal) || 0) ? 'PAID' : 'PARTIAL'
+                paymentStatus: newPaid >= (Number(po.grandTotal) || 0) ? 'PAID' : 'PARTIAL',
+                payments: [...(po.payments || []), { date: payDate, amount: payAmount, payee, accountName: acc.name }]
             };
             window.state.accounts[accIdx].balance = (Number(acc.balance) || 0) - payAmount;
             window.state.transactions.push({
@@ -4849,7 +5144,7 @@ ${closeBadge}
                 accountId: acc.id,
                 accountName: acc.name,
                 amount: payAmount,
-                note: `Pelunasan ${po.poNumber} (${po.supplierName})`
+                note: `Pembayaran ${po.poNumber} (${po.supplierName}) — dibayar ke ${payee}`
             });
 
             saveData();
@@ -4937,14 +5232,14 @@ ${closeBadge}
                             <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
                                 ${po.status !== 'COMPLETED' ? `
                                     <button type="button" onclick="openPOReadyModal('${po.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Ceklis Ready</button>
-                                    <button type="button" onclick="openPurchaseModal('${po.id}')" class="px-2.5 py-1.5 rounded-lg bg-lilac-100 hover:bg-lilac-200 text-lilac-900 text-xs font-bold cursor-pointer">Edit PO</button>
                                 ` : ''}
+                                <button type="button" onclick="openPurchaseModal('${po.id}')" class="px-2.5 py-1.5 rounded-lg bg-lilac-100 hover:bg-lilac-200 text-lilac-900 text-xs font-bold cursor-pointer">Edit PO</button>
                                 ${Number(po.grandTotal) > 0 && po.paymentStatus !== 'PAID' ? `
                                     <button type="button" onclick="openPayPOModal('${po.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Bayar</button>
                                 ` : ''}
-                                ${po.status === 'ORDERED' && totalRec === 0 ? `
+                                
                                     <button type="button" onclick="deletePurchaseOrder('${po.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-100 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                                ` : ''}
+                                
                             </td>
                         </tr>
                     `;
@@ -5030,6 +5325,7 @@ ${closeBadge}
                             <span>Buku: <strong>${formatRp(po.itemsTotal)}</strong> + Ongkir: <strong>${formatRp(po.shippingTotal)}</strong></span>
                             <span>Total nota: <strong>${formatRp(po.grandTotal)}</strong> • Dibayar: <strong class="text-emerald-700">${formatRp(po.paidAmount)}</strong></span>
                         </div>
+                        ${(po.payments || []).length ? `<div class="px-3.5 py-2 text-[11px] text-slate-600 border-t border-slate-100"><p class="font-bold text-slate-700">Riwayat bayar</p>${po.payments.map(x => `<p>• ${x.date} • <strong>${x.payee || '-'}</strong> • ${formatRp(x.amount)}${x.accountName ? ' • ' + x.accountName : ''}</p>`).join('')}</div>` : ''}
                     </div>`;
             }).join('');
 
