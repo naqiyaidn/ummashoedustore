@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -738,6 +738,7 @@
                                     <option value="income">Pemasukan</option>
                                     <option value="expense">Pengeluaran</option>
                                     <option value="transfer">Transfer / Top-Up</option>
+                                    <option value="adjust">Koreksi Saldo</option>
                                 </select>
                             </div>
                         </div>
@@ -4453,14 +4454,7 @@ function setupPoNotaCorrection(po) {
             box.dataset.paid = Number(po.paidAmount) || 0;
             box.dataset.origItems = Number(po.itemsTotal) || 0;
             box.dataset.origShip = Number(po.shippingTotal) || 0;
-            const payList = document.getElementById('po-fix-payments');
-            if (payList) {
-                const pays = po.payments || [];
-                payList.innerHTML = pays.length
-                    ? '<p class="font-bold text-slate-700 mb-0.5">Riwayat pembayaran:</p>' + pays.map(x => `<p>• ${x.date} • ${x.payee || '-'} • ${formatRp(x.amount)}${x.accountName ? ' • ' + x.accountName : ''}</p>`).join('')
-                    : '<p class="text-slate-400">Belum ada riwayat pembayaran tercatat per tujuan.</p>';
-            }
-            recalcPoNotaCorrection();
+            renderPoPaymentList(po);
         }
 
         function recalcPoNotaCorrection() {
@@ -4998,6 +4992,8 @@ function setupPoNotaCorrection(po) {
                 byPoMap[entry.poId].push(entry);
             });
 
+            const readyTxId = uid('tx');
+            const readyPoRefs = [];
             const poIds = Object.keys(byPoMap);
             const involvedPoNumbers = [];
 
@@ -5040,6 +5036,7 @@ function setupPoNotaCorrection(po) {
 
                 const poBatchGrand = poBatchItemsTotal + poBatchShipTotal;
                 const poPayShare = batchGrandTotal > 0 ? Math.round(payAmount * (poBatchGrand / batchGrandTotal)) : 0;
+                if (poPayShare > 0) readyPoRefs.push({ poId, amount: poPayShare });
 
                 const newItemsTotal = (Number(po.itemsTotal) || 0) + poBatchItemsTotal;
                 const newShippingTotal = (Number(po.shippingTotal) || 0) + poBatchShipTotal;
@@ -5062,7 +5059,7 @@ function setupPoNotaCorrection(po) {
                     grandTotal: newGrandTotal,
                     paidAmount: newPaidAmount,
                     paymentStatus: newPaymentStatus,
-                    payments: poPayShare > 0 ? [...(po.payments || []), { date: readyDate, amount: poPayShare, payee, accountName: payAccObj ? payAccObj.name : '' }] : (po.payments || [])
+                    payments: poPayShare > 0 ? [...(po.payments || []), { date: readyDate, amount: poPayShare, payee, accountName: payAccObj ? payAccObj.name : '', txId: readyTxId }] : (po.payments || [])
                 };
             });
 
@@ -5072,7 +5069,8 @@ function setupPoNotaCorrection(po) {
                     const acc = window.state.accounts[accIdx];
                     window.state.accounts[accIdx].balance = (Number(acc.balance) || 0) - payAmount;
                     window.state.transactions.push({
-                        id: uid('tx'),
+                        id: readyTxId,
+                        poRefs: readyPoRefs,
                         date: readyDate,
                         type: 'expense',
                         category: 'Pembelian Stok / Supplier',
@@ -5128,16 +5126,18 @@ function setupPoNotaCorrection(po) {
             const po = window.state.purchases[poIdx];
             const acc = window.state.accounts[accIdx];
             const newPaid = (Number(po.paidAmount) || 0) + payAmount;
+            const poTxId = uid('tx');
 
             window.state.purchases[poIdx] = {
                 ...po,
                 paidAmount: newPaid,
                 paymentStatus: newPaid >= (Number(po.grandTotal) || 0) ? 'PAID' : 'PARTIAL',
-                payments: [...(po.payments || []), { date: payDate, amount: payAmount, payee, accountName: acc.name }]
+                payments: [...(po.payments || []), { date: payDate, amount: payAmount, payee, accountName: acc.name, txId: poTxId }]
             };
             window.state.accounts[accIdx].balance = (Number(acc.balance) || 0) - payAmount;
             window.state.transactions.push({
-                id: uid('tx'),
+                id: poTxId,
+                poRefs: [{ poId: po.id, amount: payAmount }],
                 date: payDate,
                 type: 'expense',
                 category: 'Pembelian Stok / Supplier',
@@ -5647,6 +5647,7 @@ function setupPoNotaCorrection(po) {
                         accountId: acc.id,
                         accountName: acc.name,
                         amount,
+                        customerId: cust.id,
                         note: `Deposit ${cust.name}${note ? ` (${note})` : ''}`
                     });
                 }
@@ -6142,6 +6143,7 @@ function setupPoNotaCorrection(po) {
         if (addressInput) window.state.customers[cIdx].address = addressInput;
     }
 
+    const invoiceIdNew = existingInv ? existingInv.id : uid('inv');
     // Jika invoice baru memiliki pembayaran awal, catat ke rekening & transaksi kas
     if (!existingInv && initialPay > 0 && initialAccId) {
         const aIdx = window.state.accounts.findIndex(a => a.id === initialAccId);
@@ -6156,13 +6158,14 @@ function setupPoNotaCorrection(po) {
                 accountId: acc.id,
                 accountName: acc.name,
                 amount: initialPay,
+                invoiceId: invoiceIdNew,
                 note: `Pembayaran ${invNumber} (${cust.name})`
             });
         }
     }
 
     const invoicePayload = {
-        id: existingInv ? existingInv.id : uid('inv'),
+        id: invoiceIdNew,
         invoiceNumber: invNumber,
         date,
         customerId: cust.id,
@@ -6709,6 +6712,7 @@ function setupPoNotaCorrection(po) {
                 accountId: acc.id,
                 accountName: acc.name,
                 amount: payAmount,
+                invoiceId: inv.id,
                 note: `Pembayaran ${inv.invoiceNumber} (${inv.customerName})`
             });
 
@@ -6720,6 +6724,13 @@ function setupPoNotaCorrection(po) {
         function deleteInvoice(invId) {
             const inv = window.state.invoices.find(i => i.id === invId);
             if (!inv) return;
+            const linkedTx = window.state.transactions.filter(t => t.type === 'income' && t.category === 'Penjualan Invoice' && findInvoiceForTx(t) === inv);
+            if (linkedTx.length > 0) {
+                const total = linkedTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                if (!window.confirm(`Invoice ${inv.invoiceNumber} sudah punya pembayaran tercatat (${formatRp(total)}).\n\nOK = hapus invoice, batalkan catatan pembayarannya, dan kurangi saldo rekening.\nBatal = jangan hapus.`)) return;
+                linkedTx.forEach(t => { buildReversalPlan(t, { skipLinks: true }).apply(); });
+                window.state.transactions = window.state.transactions.filter(t => !linkedTx.includes(t));
+            }
             (inv.items || []).forEach(item => {
                 const pIdx = window.state.inventory.findIndex(p => p.id === item.productId);
                 if (pIdx !== -1) window.state.inventory[pIdx].stock = (Number(window.state.inventory[pIdx].stock) || 0) + (Number(item.qty) || 0);
@@ -6778,7 +6789,8 @@ function setupPoNotaCorrection(po) {
                         </td>
                         <td class="py-3.5 px-4">${statusBadge}</td>
                         <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
-                           <button type="button" onclick="openInvoiceModal('${inv.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer" title="Edit Invoice">
+                           <button type="button" onclick="adjustInvoicePaid('${inv.id}')" class="px-2 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-900 border border-amber-300 text-[11px] font-bold cursor-pointer" title="Koreksi jumlah terbayar (tanpa mengubah saldo rekening)">Koreksi Bayar</button>
+                            <button type="button" onclick="openInvoiceModal('${inv.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer" title="Edit Invoice">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 <span>Edit</span>
                             </button>
@@ -7740,6 +7752,7 @@ function setupPoNotaCorrection(po) {
                 category: 'Transfer / Top-Up Saldo',
                 accountId: fromAcc.id,
                 accountName: `${fromAcc.name} → ${toAcc.name}`,
+                toAccountId: toAcc.id,
                 amount,
                 note: note || `Transfer dari ${fromAcc.name} ke ${toAcc.name}`
             });
@@ -7762,11 +7775,272 @@ function setupPoNotaCorrection(po) {
             closeModal('modal-transfer');
         }
 
+        // ==================== TRANSAKSI KAS: PENGHAPUSAN YANG MENGEMBALIKAN SALDO & DATA TERKAIT ====================
+        function invoiceStatusFor(inv) {
+            const paid = Number(inv.paidAmount) || 0;
+            const grand = Number(inv.grandTotal) || 0;
+            return (grand === 0 || paid >= grand) ? 'PAID' : (paid > 0 ? 'PARTIAL' : 'UNPAID');
+        }
+
+        function poPaymentStatusFor(po) {
+            const paid = Number(po.paidAmount) || 0;
+            const grand = Number(po.grandTotal) || 0;
+            if (grand === 0) return 'UNPAID';
+            return paid >= grand ? 'PAID' : (paid > 0 ? 'PARTIAL' : 'UNPAID');
+        }
+
+        function findInvoiceForTx(tx) {
+            if (tx.invoiceId) return window.state.invoices.find(i => i.id === tx.invoiceId) || null;
+            if (tx.category !== 'Penjualan Invoice') return null;
+            return window.state.invoices.find(i => (tx.note || '').startsWith('Pembayaran ' + i.invoiceNumber + ' ')) || null;
+        }
+
+        function buildReversalPlan(tx, opts = {}) {
+            const S = window.state;
+            const msgs = [];
+            const steps = [];
+            const amt = Number(tx.amount) || 0;
+            const acc = S.accounts.find(a => a.id === tx.accountId);
+
+            if (tx.type === 'income' && acc) {
+                msgs.push(`Saldo ${acc.name} dikurangi ${formatRp(amt)}`);
+                steps.push(() => { acc.balance = (Number(acc.balance) || 0) - amt; });
+            } else if (tx.type === 'expense' && acc) {
+                msgs.push(`Saldo ${acc.name} ditambah ${formatRp(amt)}`);
+                steps.push(() => { acc.balance = (Number(acc.balance) || 0) + amt; });
+            } else if (tx.type === 'transfer') {
+                let to = S.accounts.find(a => a.id === tx.toAccountId);
+                if (!to && (tx.accountName || '').includes(' → ')) {
+                    const toName = tx.accountName.split(' → ')[1];
+                    to = S.accounts.find(a => a.name === toName);
+                }
+                if (acc) { msgs.push(`Saldo ${acc.name} ditambah ${formatRp(amt)}`); steps.push(() => { acc.balance = (Number(acc.balance) || 0) + amt; }); }
+                if (to) { msgs.push(`Saldo ${to.name} dikurangi ${formatRp(amt)}`); steps.push(() => { to.balance = (Number(to.balance) || 0) - amt; }); }
+            } else if (tx.type === 'adjust' && acc) {
+                const delta = Number(tx.delta) || 0;
+                msgs.push(`Koreksi saldo ${acc.name} dibatalkan (${delta >= 0 ? '-' : '+'}${formatRp(Math.abs(delta))})`);
+                steps.push(() => { acc.balance = (Number(acc.balance) || 0) - delta; });
+            }
+
+            if (opts.skipLinks) return { msgs, apply: () => steps.forEach(fn => fn()) };
+
+            // Invoice customer
+            const inv = findInvoiceForTx(tx);
+            if (inv && tx.type === 'income') {
+                const newPaid = Math.max(0, (Number(inv.paidAmount) || 0) - amt);
+                const after = { ...inv, paidAmount: newPaid };
+                const label = { PAID: 'Lunas', PARTIAL: 'DP / Sebagian', UNPAID: 'Belum Bayar' }[invoiceStatusFor(after)];
+                msgs.push(`Invoice ${inv.invoiceNumber}: terbayar ${formatRp(inv.paidAmount)} → ${formatRp(newPaid)} (status: ${label})`);
+                steps.push(() => { inv.paidAmount = newPaid; inv.status = invoiceStatusFor(inv); });
+            }
+
+            // Deposit customer
+            if (tx.category === 'Titipan Deposit Customer') {
+                let cust = tx.customerId ? S.customers.find(c => c.id === tx.customerId) : null;
+                if (!cust) {
+                    const m = (tx.note || '').match(/^Deposit (.+?)(?: \(|$)/);
+                    if (m) cust = S.customers.find(c => c.name === m[1]);
+                }
+                if (cust) {
+                    msgs.push(`Saldo deposit ${cust.name} dikurangi ${formatRp(amt)}`);
+                    steps.push(() => { cust.depositBalance = Math.max(0, (Number(cust.depositBalance) || 0) - amt); });
+                }
+            }
+
+            // Pembayaran utang
+            if (tx.category === 'Pembayaran Utang') {
+                let debt = tx.debtId ? (S.debts || []).find(d => d.id === tx.debtId) : null;
+                if (!debt) {
+                    const m = (tx.note || '').match(/^Bayar utang (.+?)(?: \(|$)/);
+                    if (m) debt = (S.debts || []).find(d => d.partyName === m[1]);
+                }
+                if (debt) {
+                    msgs.push(`Utang ${debt.partyName}: terbayar ${formatRp(debt.paidAmount)} → ${formatRp(Math.max(0, (Number(debt.paidAmount) || 0) - amt))}`);
+                    steps.push(() => {
+                        debt.paidAmount = Math.max(0, (Number(debt.paidAmount) || 0) - amt);
+                        const hIdx = (debt.history || []).findIndex(h => h.txId === tx.id);
+                        const idx2 = hIdx !== -1 ? hIdx : (debt.history || []).findIndex(h => !h.txId && Number(h.amount) === amt && h.source === 'Bayar Transfer / Kas');
+                        if (idx2 !== -1) debt.history.splice(idx2, 1);
+                    });
+                }
+            }
+
+            // Pembayaran PO supplier
+            if (tx.category === 'Pembelian Stok / Supplier') {
+                let refs = tx.poRefs;
+                let legacyMulti = false;
+                if (!refs) {
+                    const nums = [...new Set((tx.note || '').match(/PO-[A-Za-z]+-\d+/g) || [])];
+                    const pos = nums.map(n => S.purchases.find(p => p.poNumber === n)).filter(Boolean);
+                    if (pos.length === 1) refs = [{ poId: pos[0].id, amount: amt }];
+                    else if (pos.length > 1) legacyMulti = true;
+                }
+                if (refs) {
+                    refs.forEach(ref => {
+                        const po = S.purchases.find(p => p.id === ref.poId);
+                        if (!po) return;
+                        msgs.push(`${po.poNumber}: terbayar ${formatRp(po.paidAmount)} → ${formatRp(Math.max(0, (Number(po.paidAmount) || 0) - ref.amount))}`);
+                        steps.push(() => {
+                            po.paidAmount = Math.max(0, (Number(po.paidAmount) || 0) - ref.amount);
+                            po.paymentStatus = poPaymentStatusFor(po);
+                            const pi = (po.payments || []).findIndex(p => p.txId === tx.id);
+                            const pi2 = pi !== -1 ? pi : (po.payments || []).findIndex(p => !p.txId && Number(p.amount) === Number(ref.amount));
+                            if (pi2 !== -1) po.payments.splice(pi2, 1);
+                        });
+                    });
+                } else if (legacyMulti) {
+                    msgs.push('Pembayaran ini mencakup beberapa PO: sesuaikan sisa tagihan tiap PO lewat Edit PO.');
+                }
+            }
+
+            // Ongkir aktual pengiriman
+            if (tx.shipmentRefId) {
+                const ship = S.shipments.find(s => s.id === tx.shipmentRefId);
+                if (ship) {
+                    msgs.push(`Ongkir aktual pengiriman ${ship.invoiceNumber || ship.recipientName} dikosongkan`);
+                    steps.push(() => { ship.actualShippingCost = 0; });
+                }
+            }
+            return { msgs, apply: () => steps.forEach(fn => fn()) };
+        }
+
         function deleteTransaction(txId) {
+            const tx = window.state.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            const plan = buildReversalPlan(tx);
+            const body = plan.msgs.length ? plan.msgs.map(m => '• ' + m).join('\n') : '• Tidak ada saldo atau data lain yang terpengaruh.';
+            if (!window.confirm(`Hapus transaksi "${tx.note || tx.category}" (${formatRp(tx.amount)})?\n\nYang ikut diperbarui:\n${body}`)) return;
+            plan.apply();
             window.state.transactions = window.state.transactions.filter(t => t.id !== txId);
             saveData();
-            showToast('Riwayat transaksi dihapus.', 'info');
+            showToast('Transaksi dihapus dan saldo/data terkait dikembalikan.', 'info');
         }
+
+        function adjustInvoicePaid(invId) {
+            const inv = window.state.invoices.find(i => i.id === invId);
+            if (!inv) return;
+            const raw = window.prompt(`Koreksi jumlah yang sudah dibayar untuk ${inv.invoiceNumber}.\nTotal tagihan: ${formatRp(inv.grandTotal)}\nIni hanya mengubah status invoice, tidak mengubah saldo rekening.\n\nTotal sudah dibayar (Rp):`, String(Number(inv.paidAmount) || 0));
+            if (raw === null) return;
+            const val = Math.max(0, Number(String(raw).replace(/[^\d]/g, '')) || 0);
+            inv.paidAmount = val;
+            inv.status = invoiceStatusFor(inv);
+            saveData();
+            showToast(`Pembayaran ${inv.invoiceNumber} dikoreksi menjadi ${formatRp(val)}.`);
+        }
+
+        function adjustAccountBalance(accId) {
+            const acc = window.state.accounts.find(a => a.id === accId);
+            if (!acc) return;
+            const raw = window.prompt(`Koreksi saldo ${acc.name}.\nSaldo di aplikasi: ${formatRp(acc.balance)}\n\nSaldo yang benar (Rp):`, String(Number(acc.balance) || 0));
+            if (raw === null) return;
+            const neg = String(raw).trim().startsWith('-');
+            const target = (neg ? -1 : 1) * (Number(String(raw).replace(/[^\d]/g, '')) || 0);
+            const delta = target - (Number(acc.balance) || 0);
+            if (delta === 0) { showToast('Saldo sudah sama.', 'info'); return; }
+            window.state.transactions.push({
+                id: uid('tx'), date: todayStr(), type: 'adjust', category: 'Koreksi Saldo',
+                accountId: acc.id, accountName: acc.name, amount: Math.abs(delta), delta,
+                note: `Koreksi saldo ${acc.name}: ${formatRp(acc.balance)} → ${formatRp(target)}`
+            });
+            acc.balance = target;
+            saveData();
+            showToast(`Saldo ${acc.name} dikoreksi menjadi ${formatRp(target)}.`);
+        }
+
+        // ---- edit / hapus pembayaran PO supplier dari form Edit PO ----
+        function renderPoPaymentList(po) {
+            const box = document.getElementById('po-nota-correction');
+            const payList = document.getElementById('po-fix-payments');
+            if (!box || !payList) return;
+            const pays = po.payments || [];
+            const sum = pays.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const legacy = Math.max(0, (Number(po.paidAmount) || 0) - sum);
+            payList.innerHTML = '<p class="font-bold text-slate-700 mb-0.5">Pembayaran tercatat:</p>' +
+                (pays.length ? pays.map((x, i) => `
+                    <div class="flex items-center justify-between gap-2 py-1 border-b border-amber-100 last:border-0">
+                        <span>${x.date} • <strong>${x.payee || '-'}</strong> • ${formatRp(x.amount)}${x.accountName ? ' • ' + x.accountName : ''}</span>
+                        <span class="flex gap-1 shrink-0">
+                            <button type="button" onclick="editPoPayment('${po.id}', ${i})" class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 text-[10px] font-bold cursor-pointer">Ubah</button>
+                            <button type="button" onclick="deletePoPayment('${po.id}', ${i})" class="px-2 py-0.5 rounded-md bg-white border border-rose-200 text-rose-600 text-[10px] font-bold cursor-pointer">Hapus</button>
+                        </span>
+                    </div>`).join('') : '<p class="text-slate-400">Belum ada pembayaran dengan rincian.</p>') +
+                (legacy > 0 ? `<p class="mt-1 text-slate-600">Dibayar sebelum ada rincian: <strong>${formatRp(legacy)}</strong> <button type="button" onclick="setPoPaidTotal('${po.id}')" class="ml-1 px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 text-[10px] font-bold cursor-pointer">Koreksi total dibayar</button></p>` : '');
+            box.dataset.paid = Number(po.paidAmount) || 0;
+            recalcPoNotaCorrection();
+        }
+
+        function findTxForPoPayment(po, p) {
+            return window.state.transactions.find(t => t.id === p.txId)
+                || window.state.transactions.find(t => t.category === 'Pembelian Stok / Supplier'
+                    && (t.note || '').includes(po.poNumber) && Number(t.amount) === Number(p.amount) && t.date === p.date) || null;
+        }
+
+        function deletePoPayment(poId, idx) {
+            const po = window.state.purchases.find(p => p.id === poId);
+            if (!po || !(po.payments || [])[idx]) return;
+            const p = po.payments[idx];
+            const tx = findTxForPoPayment(po, p);
+            const acc = tx ? window.state.accounts.find(a => a.id === tx.accountId) : null;
+            let txt = `Hapus pembayaran ${formatRp(p.amount)} (${p.payee || '-'}) pada ${po.poNumber}?`;
+            txt += tx && acc ? `\n\nSaldo ${acc.name} ditambah ${formatRp(p.amount)} dan transaksi kasnya disesuaikan.` : '\n\nTransaksi kas untuk pembayaran ini tidak ditemukan, saldo rekening tidak diubah.';
+            if (!window.confirm(txt)) return;
+            if (tx) {
+                if (acc) acc.balance = (Number(acc.balance) || 0) + (Number(p.amount) || 0);
+                if (tx.poRefs && tx.poRefs.length > 1) {
+                    tx.amount = (Number(tx.amount) || 0) - (Number(p.amount) || 0);
+                    tx.poRefs = tx.poRefs.filter(r => r.poId !== po.id);
+                } else {
+                    window.state.transactions = window.state.transactions.filter(t => t.id !== tx.id);
+                }
+            }
+            po.paidAmount = Math.max(0, (Number(po.paidAmount) || 0) - (Number(p.amount) || 0));
+            po.payments.splice(idx, 1);
+            po.paymentStatus = poPaymentStatusFor(po);
+            saveData();
+            renderPoPaymentList(po);
+            showToast('Pembayaran dihapus.', 'info');
+        }
+
+        function editPoPayment(poId, idx) {
+            const po = window.state.purchases.find(p => p.id === poId);
+            if (!po || !(po.payments || [])[idx]) return;
+            const p = po.payments[idx];
+            const rawAmt = window.prompt(`Ubah nominal pembayaran (sekarang ${formatRp(p.amount)}):`, String(Number(p.amount) || 0));
+            if (rawAmt === null) return;
+            const newAmt = Number(String(rawAmt).replace(/[^\d]/g, '')) || 0;
+            if (newAmt <= 0) { showToast('Nominal harus lebih dari 0.', 'error'); return; }
+            const rawPayee = window.prompt('Dibayar ke (Supplier / Ekspedisi):', p.payee || 'Supplier');
+            if (rawPayee === null) return;
+            const payee = /eksp/i.test(rawPayee) ? 'Ekspedisi' : 'Supplier';
+            const delta = newAmt - (Number(p.amount) || 0);
+            const tx = findTxForPoPayment(po, p);
+            if (tx && delta !== 0) {
+                const acc = window.state.accounts.find(a => a.id === tx.accountId);
+                if (acc) acc.balance = (Number(acc.balance) || 0) - delta;
+                tx.amount = (Number(tx.amount) || 0) + delta;
+                (tx.poRefs || []).forEach(r => { if (r.poId === po.id) r.amount = (Number(r.amount) || 0) + delta; });
+            }
+            po.paidAmount = Math.max(0, (Number(po.paidAmount) || 0) + delta);
+            p.amount = newAmt;
+            p.payee = payee;
+            po.paymentStatus = poPaymentStatusFor(po);
+            saveData();
+            renderPoPaymentList(po);
+            showToast('Pembayaran diubah.');
+        }
+
+        function setPoPaidTotal(poId) {
+            const po = window.state.purchases.find(p => p.id === poId);
+            if (!po) return;
+            const raw = window.prompt(`Koreksi total yang sudah dibayar untuk ${po.poNumber}.\nIni hanya mengubah sisa tagihan PO, tidak mengubah saldo rekening.\n\nTotal sudah dibayar (Rp):`, String(Number(po.paidAmount) || 0));
+            if (raw === null) return;
+            po.paidAmount = Math.max(0, Number(String(raw).replace(/[^\d]/g, '')) || 0);
+            po.paymentStatus = poPaymentStatusFor(po);
+            saveData();
+            renderPoPaymentList(po);
+            showToast('Total dibayar dikoreksi.');
+        }
+
 
         function renderCashflow() {
             const accList = document.getElementById('cashflow-accounts-list');
@@ -7779,6 +8053,7 @@ function setupPoNotaCorrection(po) {
                             <p class="text-[11px] text-slate-400 truncate">${acc.number || '-'}</p>
                             <p class="text-base font-extrabold ${isCourierWallet ? 'text-sky-900' : 'text-lilac-900'} mt-1">${formatRp(acc.balance)}</p>
                         </div>
+                        <button type="button" onclick="adjustAccountBalance('${acc.id}')" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 text-[10px] font-bold cursor-pointer" title="Koreksi saldo">Koreksi</button>
                         <button type="button" onclick="deleteAccount('${acc.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-100 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
                 `;
@@ -7824,6 +8099,10 @@ function setupPoNotaCorrection(po) {
                     badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Keluar</span>';
                     amtClass = 'text-rose-600';
                     prefix = '- ';
+                } else if (tx.type === 'adjust') {
+                    badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Koreksi</span>';
+                    amtClass = 'text-amber-700';
+                    prefix = (Number(tx.delta) || 0) >= 0 ? '+ ' : '- ';
                 } else {
                     badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700">Transfer</span>';
                     amtClass = 'text-sky-700';
@@ -8098,14 +8377,16 @@ function setupPoNotaCorrection(po) {
             const d = window.state.debts[idx];
             d.paidAmount = (Number(d.paidAmount) || 0) + amt;
             d.history = d.history || [];
-            d.history.unshift({ date, amount: amt, source, note });
+            const debtTxId = uid('tx');
+            d.history.unshift({ date, amount: amt, source, note, txId: debtTxId });
 
             if (source === 'Bayar Transfer / Kas' && accId) {
                 const accIdx = window.state.accounts.findIndex(a => a.id === accId);
                 if (accIdx !== -1) {
                     window.state.accounts[accIdx].balance = (Number(window.state.accounts[accIdx].balance) || 0) - amt;
                     window.state.transactions.push({
-                        id: uid('tx'),
+                        id: debtTxId,
+                        debtId: d.id,
                         date,
                         type: 'expense',
                         category: 'Pembayaran Utang',
