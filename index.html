@@ -308,7 +308,7 @@
                                 <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
                             </div>
                             <p class="text-lg font-extrabold text-emerald-600" id="dash-month-revenue">Rp 0</p>
-                            <p class="text-[11px] text-slate-400 mt-1">Penjualan & pemasukan</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Invoice terbit & pemasukan lain</p>
                         </div>
 
                         <div class="bg-white rounded-2xl p-4 border border-lilac-200/70 shadow-2xs">
@@ -6725,19 +6725,36 @@ function setupPoNotaCorrection(po) {
             const inv = window.state.invoices.find(i => i.id === invId);
             if (!inv) return;
             const linkedTx = window.state.transactions.filter(t => t.type === 'income' && t.category === 'Penjualan Invoice' && findInvoiceForTx(t) === inv);
+            const linkedShips = window.state.shipments.filter(sh => sh.invoiceId === inv.id || (!sh.invoiceId && sh.invoiceNumber && sh.invoiceNumber === inv.invoiceNumber));
+            const lines = [];
             if (linkedTx.length > 0) {
-                const total = linkedTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
-                if (!window.confirm(`Invoice ${inv.invoiceNumber} sudah punya pembayaran tercatat (${formatRp(total)}).\n\nOK = hapus invoice, batalkan catatan pembayarannya, dan kurangi saldo rekening.\nBatal = jangan hapus.`)) return;
-                linkedTx.forEach(t => { buildReversalPlan(t, { skipLinks: true }).apply(); });
-                window.state.transactions = window.state.transactions.filter(t => !linkedTx.includes(t));
+                const total = linkedTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+                lines.push(`• Pembayaran tercatat ${formatRp(total)} dibatalkan dan saldo rekening dikurangi`);
             }
+            if (linkedShips.length > 0) {
+                const withResi = linkedShips.filter(sh => sh.trackingNumber).map(sh => sh.trackingNumber);
+                lines.push(`• ${linkedShips.length} data pengiriman ikut dihapus${withResi.length ? ' (sudah ada resi: ' + withResi.join(', ') + ')' : ''}`);
+            }
+            lines.push('• Stok produk dikembalikan');
+            lines.push('• Omzet dan piutang bulan invoice ini ikut berkurang');
+            if (!window.confirm(`Hapus invoice ${inv.invoiceNumber} (${formatRp(inv.grandTotal)})?\n\n${lines.join('\n')}`)) return;
+            linkedTx.forEach(t => { buildReversalPlan(t, { skipLinks: true }).apply(); });
+            window.state.transactions = window.state.transactions.filter(t => !linkedTx.includes(t));
+            linkedShips.forEach(sh => {
+                if (Number(sh.actualShippingCost) > 0 && sh.paidFromAccountId) {
+                    const acc = window.state.accounts.find(a => a.id === sh.paidFromAccountId);
+                    if (acc) acc.balance = (Number(acc.balance) || 0) + Number(sh.actualShippingCost);
+                    window.state.transactions = window.state.transactions.filter(t => t.shipmentRefId !== sh.id);
+                }
+            });
+            window.state.shipments = window.state.shipments.filter(sh => !linkedShips.includes(sh));
             (inv.items || []).forEach(item => {
                 const pIdx = window.state.inventory.findIndex(p => p.id === item.productId);
                 if (pIdx !== -1) window.state.inventory[pIdx].stock = (Number(window.state.inventory[pIdx].stock) || 0) + (Number(item.qty) || 0);
             });
             window.state.invoices = window.state.invoices.filter(i => i.id !== invId);
             saveData();
-            showToast('Invoice dihapus & stok dikembalikan.', 'info');
+            showToast('Invoice, pembayaran, dan pengirimannya dihapus; stok dikembalikan.', 'info');
         }
 
         function renderInvoices() {
