@@ -5082,8 +5082,9 @@ function setupPoNotaCorrection(po) {
                 }
             }
 
+            const filledCosts = fillMissingInvoiceCosts();
             saveData();
-            showToast(`${checkedEntries.length} item berhasil masuk stok & HPP ter-update!`);
+            showToast(`${checkedEntries.length} item berhasil masuk stok & HPP ter-update!` + (filledCosts > 0 ? ` ${filledCosts} item invoice yang modalnya kosong ikut terisi.` : ''));
             closeModal('modal-po-ready');
         }
 
@@ -8156,6 +8157,39 @@ function setupPoNotaCorrection(po) {
             renderProfitLoss();
         }
 
+        function countMissingInvoiceCosts(list) {
+            let missing = 0, fixable = 0;
+            list.forEach(inv => (inv.items || []).forEach(it => {
+                if ((Number(it.baseCost) || 0) + (Number(it.shippingCost) || 0) > 0) return;
+                missing++;
+                const p = window.state.inventory.find(x => x.id === it.productId);
+                if (p && (Number(p.baseCost) || 0) + (Number(p.shippingCost) || 0) > 0) fixable++;
+            }));
+            return { missing, fixable };
+        }
+
+        // Mengisi modal item invoice yang masih kosong (Rp 0) memakai modal produk terkini. Tidak menyimpan; pemanggil yang menyimpan.
+        function fillMissingInvoiceCosts() {
+            let count = 0;
+            window.state.invoices.forEach(inv => (inv.items || []).forEach(it => {
+                if ((Number(it.baseCost) || 0) + (Number(it.shippingCost) || 0) > 0) return;
+                const p = window.state.inventory.find(x => x.id === it.productId);
+                if (!p) return;
+                const base = Number(p.baseCost) || 0, ship = Number(p.shippingCost) || 0;
+                if (base + ship <= 0) return;
+                it.baseCost = base; it.shippingCost = ship; it.costPrice = base + ship;
+                count++;
+            }));
+            return count;
+        }
+
+        function fillMissingInvoiceCostsUI() {
+            const n = fillMissingInvoiceCosts();
+            if (n === 0) { showToast('Belum ada modal produk yang bisa dipakai. Isi modal di Inventory atau lewat Ceklis Ready PO dulu.', 'error'); return; }
+            saveData();
+            showToast(`${n} item invoice berhasil diisi modalnya. Laba kotor dihitung ulang.`);
+        }
+
         function renderProfitLoss() {
             const mode = document.getElementById('report-period-mode')?.value || 'MONTH';
             const picker = document.getElementById('report-month-picker');
@@ -8202,6 +8236,20 @@ function setupPoNotaCorrection(po) {
             const totalCOGS = bookCostCOGS + supplierShippingCOGS;
             const grossProfit = totalRevenue - totalCOGS;
 
+            // Info pembantu: uang yang sudah / belum diterima dari invoice periode ini, dan pembelian stok (PO)
+            const invReceived = invs.reduce((sum, i) => sum + Math.min(Number(i.paidAmount) || 0, Number(i.grandTotal) || 0), 0);
+            const invReceivable = invs.reduce((sum, i) => sum + Math.max(0, (Number(i.grandTotal) || 0) - (Number(i.paidAmount) || 0)), 0);
+            const poPaidInPeriod = txs.filter(t => t.type === 'expense' && t.category === 'Pembelian Stok / Supplier').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+            const costCheck = countMissingInvoiceCosts(invs);
+            const costBanner = costCheck.missing > 0 ? `
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-2">
+                    <p class="font-extrabold text-amber-900">⚠ ${costCheck.missing} item invoice belum punya modal (HPP Rp 0), jadi laba terlihat lebih besar dari sebenarnya.</p>
+                    ${costCheck.fixable > 0
+                        ? `<p class="text-amber-800">${costCheck.fixable} di antaranya bisa diisi otomatis dari modal produk yang sekarang.</p>
+                           <button type="button" onclick="fillMissingInvoiceCostsUI()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">Isi Modal Otomatis</button>`
+                        : '<p class="text-amber-800">Isi modal produknya dulu (Inventory, atau lewat Ceklis Ready PO), lalu buka laporan ini lagi.</p>'}
+                </div>` : '';
+
             // Biaya Ongkir Aktual Ekspedisi (Wahana / Lincah / dll saat pengiriman)
             const actualShipmentCost = ships.reduce((s, sh) => s + (Number(sh.actualShippingCost) || 0), 0);
 
@@ -8227,6 +8275,7 @@ function setupPoNotaCorrection(po) {
                   ).join('');
 
             document.getElementById('pl-statement-body').innerHTML = `
+                ${costBanner}
                 <div class="space-y-2">
                     <h4 class="text-xs font-extrabold uppercase tracking-wider text-lilac-800">1. Pendapatan Usaha</h4>
                     <div class="flex justify-between text-slate-600"><span>Penjualan Buku & Produk (Kotor)</span><span class="font-semibold text-slate-800">${formatRp(productSalesGross)}</span></div>
@@ -8237,6 +8286,7 @@ function setupPoNotaCorrection(po) {
                         <span>Total Pendapatan Bersih</span>
                         <span>${formatRp(totalRevenue)}</span>
                     </div>
+                    <p class="text-[11px] text-slate-500">Pendapatan dihitung dari invoice yang terbit di periode ini, termasuk yang belum dibayar. Dari total tagihan invoice periode ini: sudah diterima <strong class="text-emerald-700">${formatRp(invReceived)}</strong>, belum diterima (piutang) <strong class="text-amber-700">${formatRp(invReceivable)}</strong>.</p>
                 </div>
 
                 <div class="space-y-2">
@@ -8251,6 +8301,7 @@ function setupPoNotaCorrection(po) {
                         <span>Laba Kotor (Gross Profit)</span>
                         <span>${formatRp(grossProfit)}</span>
                     </div>
+                    <p class="text-[11px] text-slate-500">Modal baru masuk HPP saat barangnya terjual. Pembayaran PO supplier periode ini (${formatRp(poPaidInPeriod)}) dicatat sebagai persediaan stok, bukan beban, jadi tidak muncul sebagai pengurang di laporan ini.</p>
                 </div>
 
                 <div class="space-y-2">
